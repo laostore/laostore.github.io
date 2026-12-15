@@ -476,21 +476,75 @@
   function pairsSig(pairs) {
     return JSON.stringify(pairs.map(function (p) { return [p[0], p[1]]; }).sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0; }));
   }
-  // The public file the storefront reads: only the names that are sold out. No counts and no codes.
-  function buildStatus(rows, now) {
-    return { v: 1, updated: Number(now) || 0, out: rows.filter(function (r) { return r.out; }).map(function (r) { return [r.card, r.value]; }) };
+  // The price list the storefront shows, taken from the shop's price table: one entry per card that has at least one priced value.
+  // Prices are public (the page shows them), so they ride in the same file as the sold-out names. Never counts, never codes.
+  var CAT_CARDS = 40, CAT_VALUES = 60, CAT_TEXT = 40, CAT_PRICE_MAX = 1000000000;
+  function buildCatalog(cfg) {
+    var out = [], seen = {};
+    ((cfg && cfg.cards) || []).forEach(function (c) {
+      var name = String((c && c.name) || '').trim();
+      if (!name || name.length > CAT_TEXT || seen[name] || out.length >= CAT_CARDS) return;
+      var rows = cfg.groups && Array.isArray(cfg.groups[c.group]) ? cfg.groups[c.group] : [];
+      var cur = cfg.groupCur && cfg.groupCur[c.group] === 'THB' ? 'THB' : (cfg.groupCur && cfg.groupCur[c.group] === 'LAK' ? 'LAK' : (String(c.group || '').toUpperCase() === 'THB' ? 'THB' : 'LAK'));
+      var vals = [], vseen = {};
+      rows.forEach(function (r) {
+        var value = String(r && r.value != null ? r.value : '').trim(), p = r && r.price;
+        if (!value || value.length > CAT_TEXT || vseen[value] || p === '' || p == null || !isFinite(Number(p))) return;
+        var price = Math.round(Number(p));
+        if (price <= 0 || price > CAT_PRICE_MAX || vals.length >= CAT_VALUES) return;
+        vseen[value] = true; vals.push([value, price]);
+      });
+      if (!vals.length) return;
+      vals.sort(function (a, b) { return a[1] - b[1]; });
+      seen[name] = true; out.push({ n: name, c: cur, v: vals });
+    });
+    return out;
   }
-  // A text that is the same for the same sold-out list, whatever its order. Takes rows or a status file; null for something that is neither.
-  function statusSig(x) {
-    var pairs;
-    if (Array.isArray(x)) pairs = x.filter(function (r) { return r && r.out; }).map(function (r) { return [r.card, r.value]; });
+  // Checks a catalog read from the public file. Returns a clean copy, or null if anything is off (the page then keeps its own list).
+  function cleanCatalog(x) {
+    if (!Array.isArray(x) || !x.length || x.length > CAT_CARDS) return null;
+    var out = [], seen = {};
+    for (var i = 0; i < x.length; i++) {
+      var c = x[i];
+      if (!c || typeof c !== 'object' || typeof c.n !== 'string' || !c.n.trim() || c.n.length > CAT_TEXT || seen[c.n] || (c.c !== 'LAK' && c.c !== 'THB')) return null;
+      if (!Array.isArray(c.v) || !c.v.length || c.v.length > CAT_VALUES) return null;
+      var vals = [], vseen = {};
+      for (var j = 0; j < c.v.length; j++) {
+        var p = c.v[j];
+        if (!Array.isArray(p) || p.length !== 2 || typeof p[0] !== 'string' || !p[0].trim() || p[0].length > CAT_TEXT || vseen[p[0]]) return null;
+        if (typeof p[1] !== 'number' || !isFinite(p[1]) || Math.floor(p[1]) !== p[1] || p[1] <= 0 || p[1] > CAT_PRICE_MAX) return null;
+        vseen[p[0]] = true; vals.push([p[0], p[1]]);
+      }
+      seen[c.n] = true; out.push({ n: c.n, c: c.c, v: vals });
+    }
+    return out;
+  }
+  function catalogSig(cards) {
+    var list = cleanCatalog(cards);
+    if (!list) return '';
+    list = list.map(function (c) { return [c.n, c.c, c.v.slice().sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; })]; })
+      .sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; });
+    return '#' + JSON.stringify(list);
+  }
+  // The public file the storefront reads: the names that are sold out, and (when there is one) the price list. No counts and no codes.
+  function buildStatus(rows, now, cards) {
+    var o = { v: 1, updated: Number(now) || 0, out: rows.filter(function (r) { return r.out; }).map(function (r) { return [r.card, r.value]; }) };
+    var cat = cleanCatalog(cards);
+    if (cat) o.cards = cat;
+    return o;
+  }
+  // A text that is the same for the same sold-out list and price list, whatever their order. Takes rows (and the catalog) or a status file;
+  // null for something that is neither. A file with a damaged price list counts as one with none.
+  function statusSig(x, cards) {
+    var pairs, cat;
+    if (Array.isArray(x)) { pairs = x.filter(function (r) { return r && r.out; }).map(function (r) { return [r.card, r.value]; }); cat = cards; }
     else if (x && typeof x === 'object' && x.v === 1 && Array.isArray(x.out) && x.out.length <= AVAIL_MAX) {
-      pairs = x.out;
+      pairs = x.out; cat = x.cards;
       for (var i = 0; i < pairs.length; i++) {
         if (!Array.isArray(pairs[i]) || pairs[i].length !== 2 || typeof pairs[i][0] !== 'string' || typeof pairs[i][1] !== 'string') return null;
       }
     } else return null;
-    return pairsSig(pairs);
+    return pairsSig(pairs) + catalogSig(cat);
   }
 
   /* ---------- backup file (bills, stock codes, settings, QR) ---------- */
@@ -571,7 +625,7 @@
 
   return {
     buildBackup: buildBackup, parseBackup: parseBackup,
-    storeItems: storeItems, cleanModes: cleanModes, setMode: setMode, availabilityRows: availabilityRows, buildStatus: buildStatus, statusSig: statusSig,
+    storeItems: storeItems, cleanModes: cleanModes, setMode: setMode, availabilityRows: availabilityRows, buildStatus: buildStatus, statusSig: statusSig, buildCatalog: buildCatalog, cleanCatalog: cleanCatalog,
     STATUS_LABEL: STATUS_LABEL, CURRENCY_LABEL: CURRENCY_LABEL,
     formatMoney: formatMoney, formatKip: formatKip, curOf: curOf,
     normalizePhone: normalizePhone, displayPhone: displayPhone, waLink: waLink,

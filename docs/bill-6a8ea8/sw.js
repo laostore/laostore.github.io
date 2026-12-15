@@ -1,5 +1,5 @@
 /* Lets the billing app open without internet. All files are kept in one cache named after the version below. */
-const VERSION = 'd1920147f9';
+const VERSION = 'c3373daf17';
 const CACHE = 'gcbill-' + VERSION;
 const FILES = [
   "./",

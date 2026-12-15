@@ -248,7 +248,7 @@ html.lock{overflow:hidden}
   var key = function (ci, vi) { return ci + ':' + vi; };
   // What is sold out. The shop's billing app writes status.json next to this page (only names, no counts); the web copy knows its address.
   // Any trouble reading it leaves everything as it was, so a broken file can never stop a sale.
-  var STATUS_URL = 'status.json', OUT = {}, statusAt = 0;
+  var STATUS_URL = 'status.json', OUT = {}, statusAt = 0, CAT_SIG = '';
   var skey = function (name, value) { return name + '\u0000' + value; };
   function isOut(ci, vi) { var c = D.cards[ci]; return !!OUT[skey(c.name, c.values[vi].value)]; }
   function allOut(ci) { var c = D.cards[ci]; return !c.ask && c.values.length > 0 && c.values.every(function (v) { return !!OUT[skey(c.name, v.value)]; }); }
@@ -261,6 +261,75 @@ html.lock{overflow:hidden}
       m[skey(p[0], p[1])] = true;
     }
     return m;
+  }
+  // The price list the billing app writes into status.json (cards: [{n, c, v: [[value, price], …]}]). Checked as strictly as it was written;
+  // anything odd and the whole list is ignored, so the page keeps the cards it already has.
+  var CAT_CARDS = 40, CAT_VALUES = 60, CAT_TEXT = 40, CAT_PRICE_MAX = 1000000000;
+  function readCatalog(x) {
+    if (!Array.isArray(x) || !x.length || x.length > CAT_CARDS) return null;
+    var out = [], seen = {}, i, j;
+    for (i = 0; i < x.length; i++) {
+      var c = x[i];
+      if (!c || typeof c !== 'object' || typeof c.n !== 'string' || !c.n.trim() || c.n.length > CAT_TEXT || seen[c.n] || (c.c !== 'LAK' && c.c !== 'THB')) return null;
+      if (!Array.isArray(c.v) || !c.v.length || c.v.length > CAT_VALUES) return null;
+      var vals = [], vseen = {};
+      for (j = 0; j < c.v.length; j++) {
+        var p = c.v[j];
+        if (!Array.isArray(p) || p.length !== 2 || typeof p[0] !== 'string' || !p[0].trim() || p[0].length > CAT_TEXT || vseen[p[0]]) return null;
+        if (typeof p[1] !== 'number' || !isFinite(p[1]) || Math.floor(p[1]) !== p[1] || p[1] <= 0 || p[1] > CAT_PRICE_MAX) return null;
+        vseen[p[0]] = true; vals.push({ value: p[0], price: p[1] });
+      }
+      vals.sort(function (a, b) { return a.price - b.price; });
+      seen[c.n] = true; out.push({ name: c.n, cur: c.c, values: vals });
+    }
+    return out;
+  }
+  // The same rules build.py uses for the cards built into the page: brand picture by name, Xbox and Nintendo eShop as "ask the shop" tiles
+  // while they have no price, the first row in the shop's order, and a short address for each card.
+  var ICON_RX = [['apple', /itunes|apple/i], ['steam', /steam/i], ['psn', /psn|playstation/i], ['xbox', /xbox/i], ['nintendo', /nintendo/i], ['gplay', /google|play ?store/i]];
+  var ORDER_RX = [/^itunes(?!.*thb)/i, /^steam/i, /^(psn|playstation)/i, /^xbox/i, /^google/i, /^nintendo/i, /^itunes.*thb/i];
+  function cardsFromCatalog(cat) {
+    var cards = cat.map(function (c) { return { name: c.name, cur: c.cur, values: c.values }; });
+    [['Xbox', /xbox/i], ['Nintendo eShop', /nintendo/i]].forEach(function (a) {
+      if (!cards.some(function (c) { return a[1].test(c.name); })) cards.push({ name: a[0], cur: 'LAK', values: [], ask: true });
+    });
+    var rank = function (c) { for (var i = 0; i < ORDER_RX.length; i++) if (ORDER_RX[i].test(c.name.trim())) return i; return ORDER_RX.length; };
+    cards = cards.map(function (c, i) { return { c: c, r: rank(c), i: i }; }).sort(function (a, b) { return a.r - b.r || a.i - b.i; }).map(function (x) { return x.c; });
+    var used = {};
+    cards.forEach(function (c, i) {
+      var slug = c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'card-' + (i + 1);
+      while (used[slug]) slug += '-' + (i + 1);
+      used[slug] = true; c.slug = slug; c.icon = '';
+      for (var k = 0; k < ICON_RX.length; k++) if (ICON_RX[k][1].test(c.name)) { c.icon = ICON_RX[k][0]; break; }
+    });
+    return cards;
+  }
+  // Puts a new card list in place. The cart is carried over by card name and value (a price may have changed; a card or value that is gone,
+  // or whose money changed, comes out). Returns the names that came out. The open price list stays open if its card is still there.
+  function swapCards(cards) {
+    var old = D.cards, kept = {}, lost = [], viewSlug = st.view >= 0 && old[st.view] ? old[st.view].slug : '';
+    Object.keys(qty).forEach(function (k) {
+      var p = k.split(':'), oc = old[Number(p[0])], ov = oc && oc.values[Number(p[1])];
+      if (!oc || !ov) return;
+      var ni = -1, nv = -1, i, j;
+      for (i = 0; i < cards.length && ni < 0; i++) if (cards[i].name === oc.name && cards[i].cur === oc.cur) ni = i;
+      if (ni >= 0) for (j = 0; j < cards[ni].values.length; j++) if (cards[ni].values[j].value === ov.value) { nv = j; break; }
+      if (ni >= 0 && nv >= 0) kept[key(ni, nv)] = qty[k]; else lost.push(oc.name + ' ' + ov.value);
+    });
+    D.cards = cards; qty = kept;
+    // brand pictures: the page carries the ones it was built with; any other card gets its first letter
+    if (st.view >= 0) {
+      var ni2 = slugIndex(viewSlug);
+      if (ni2 >= 0) st.view = ni2;
+      else { st.view = -1; st.pushed = false; $('#detail').hidden = true; $('#home').hidden = false; try { if (location.hash) location.hash = ''; } catch (e) {} }
+    }
+    return lost;
+  }
+  function paintUpdated() { $('#updated').textContent = 'ແຕະປະເພດບັດເພື່ອເບິ່ງລາຄາ · ລາຄາອັບເດດ ' + D.updated; }
+  function dateOf(ms) {
+    if (typeof ms !== 'number' || !isFinite(ms) || ms < 1.6e12 || ms > Date.now() + 86400000) return '';
+    var d = new Date(ms + 7 * 3600 * 1000), two = function (n) { return ('0' + n).slice(-2); };
+    return two(d.getUTCDate()) + '/' + two(d.getUTCMonth() + 1) + '/' + d.getUTCFullYear();
   }
   function cardCount(ci) { var n = 0; D.cards[ci].values.forEach(function (v, vi) { n += qty[key(ci, vi)] || 0; }); return n; }
   var chatLink = function (text) { return 'https://wa.me/' + D.wa + '?text=' + encodeURIComponent(text); };
@@ -417,7 +486,7 @@ html.lock{overflow:hidden}
   var PHONE_BAD = 'ເບີໂທບໍ່ຖືກ ຕ້ອງເປັນ 020 xxxx xxxx (ເລກ 10 ໂຕ)';
   function repaint() { if (st.view >= 0) paintDetail(st.view); else paintTiles(); paintBar(); }
   // A new list: whatever the customer already put in the cart and is now sold out comes out of it, with a note.
-  function applyStatus() {
+  function applyStatus(removed) {
     var gone = [];
     Object.keys(qty).forEach(function (k) {
       var p = k.split(':'), ci = Number(p[0]), vi = Number(p[1]), c = D.cards[ci];
@@ -425,7 +494,10 @@ html.lock{overflow:hidden}
     });
     if (gone.length && st.sent) { st.orderNo = null; st.sent = false; }
     repaint();
-    if (gone.length) notice(gone.join(', ') + ' ໝົດແລ້ວ ເອົາອອກຈາກຕະກ້າແລ້ວ');
+    var msgs = [];
+    if (removed && removed.length) msgs.push(removed.join(', ') + ' ບໍ່ມີໃນລາຍການແລ້ວ ເອົາອອກຈາກຕະກ້າແລ້ວ');
+    if (gone.length) msgs.push(gone.join(', ') + ' ໝົດແລ້ວ ເອົາອອກຈາກຕະກ້າແລ້ວ');
+    if (msgs.length) notice(msgs.join(' · '));
   }
   function loadStatus() {
     if (!STATUS_URL || !window.fetch) return;
@@ -435,7 +507,14 @@ html.lock{overflow:hidden}
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
         var m = readStatus(j);
-        if (m && JSON.stringify(Object.keys(m).sort()) !== JSON.stringify(Object.keys(OUT).sort())) { OUT = m; applyStatus(); }
+        if (!m) return;
+        var cat = readCatalog(j.cards), catSig = cat ? JSON.stringify(cat) : '', removed = [], newCat = !!cat && catSig !== CAT_SIG;
+        if (newCat) {
+          var next = cardsFromCatalog(cat); CAT_SIG = catSig;
+          removed = swapCards(next);
+          var day = dateOf(j.updated); if (day) { D.updated = day; paintUpdated(); }
+        }
+        if (newCat || JSON.stringify(Object.keys(m).sort()) !== JSON.stringify(Object.keys(OUT).sort())) { OUT = m; applyStatus(removed); }
       })
       .catch(function () {})
       .then(function () { clearTimeout(timer); });
@@ -443,7 +522,12 @@ html.lock{overflow:hidden}
   document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - statusAt > 30000) loadStatus(); });
 
   // Two views: the round icons, and one card's price list. The address carries the card name (#steam), so a link can open a price list and the phone's back gesture returns to the icons.
-  function slugIndex(s) { for (var i = 0; i < D.cards.length; i++) if (D.cards[i].slug === s) return i; return -1; }
+  function slugIndex(s) {
+    for (var i = 0; i < D.cards.length; i++) if (D.cards[i].slug === s) return i;
+    // an older link such as #itunes still opens a card the shop calls "iTunes USD"
+    for (var j = 0; j < D.cards.length; j++) if (D.cards[j].slug.replace(/-usd$/, '') === s) return j;
+    return -1;
+  }
   function show(ci) {
     if (ci === st.view) return;
     var prev = st.view;
@@ -487,7 +571,7 @@ html.lock{overflow:hidden}
     var p = normPhone(this.value);
     if (p) { this.value = p; phoneErr(''); } else if (this.value.trim()) phoneErr(PHONE_BAD);
   });
-  $('#updated').textContent = 'ແຕະປະເພດບັດເພື່ອເບິ່ງລາຄາ · ລາຄາອັບເດດ ' + D.updated;
+  paintUpdated();
   var foot = $('#foot');
   if (D.terms) foot.appendChild(el('span', { text: D.terms }));
   foot.appendChild(el('span', {}, document.createTextNode('ສອບຖາມຮ້ານ WhatsApp ' + D.waShow + ' · '), el('a', { href: chatLink('ສະບາຍດີ'), target: '_blank', rel: 'noopener', text: 'ເປີດແຊັດ' })));

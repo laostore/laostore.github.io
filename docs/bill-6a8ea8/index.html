@@ -1547,7 +1547,10 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   /* ---------- shop availability: ມີ / ໝົດ on the storefront (home-screen app only) ---------- */
   // The app writes one small public file, docs/giftcard/status.json, with only the names that are sold out (no counts, no codes).
   // The GitHub token that allows it stays in this phone's own storage, never in the saved data and never in a backup file.
-  var GH_TOKEN_KEY = 'gcbill.ghToken', AV_SIG_KEY = 'gcbill.availSig', AV_AT_KEY = 'gcbill.availAt';
+  var GH_TOKEN_KEY = 'gcbill.ghToken', AV_SIG_KEY = 'gcbill.availSig', AV_AT_KEY = 'gcbill.availAt', PRICE_KEY = 'gcbill.sendPrices';
+  // The price list goes to the shop page only when this device was told to: the update button, a saved settings page, a restore, a new token.
+  // Every other send (a code ran out, a hand switch) carries the price list that is already on the shop page, so a device with older prices cannot overwrite newer ones.
+  function wantPrices() { return lsGet(PRICE_KEY) === '1'; }
   var GH_URL = 'https://api.github.com/repos/laostore/laostore.github.io/contents/docs/giftcard/status.json', GH_BRANCH = 'main';
   var AV_DELAY = Number(window.GC_AV_DELAY) || 4000, AV_RETRY = Number(window.GC_AV_RETRY) || 60000;
   function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
@@ -1570,7 +1573,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
     refreshAvailCard();
     if (state.conn !== 'ok' || !av.got || av.busy || av.blocked || !lsGet(GH_TOKEN_KEY)) return;
     clearTimeout(av.timer);
-    if (L.statusSig(availRows()) === lsGet(AV_SIG_KEY)) return;
+    if (!wantPrices() && L.statusSig(availRows()) === lsGet(AV_SIG_KEY)) return;
     av.timer = setTimeout(function () { publishAvail(false); }, AV_DELAY);
   }
   function ghHeaders(json) {
@@ -1606,19 +1609,24 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
     av.busy = true; av.msg = ''; av.okMsg = ''; av.blocked = false; refreshAvailCard();
     try {
       for (var attempt = 0; attempt < 3; attempt++) {
-        var rows = availRows(), sig = L.statusSig(rows);
+        var rows = availRows(), want = manual === true || wantPrices(), local = want ? L.buildCatalog(shop()) : [], cat = local, sig = L.statusSig(rows, cat);
         var g = await ghCall('GET'), sha = '', same = false;
         if (g.status === 200) {
           var j = await g.json(); sha = j.sha || '';
-          try { same = L.statusSig(JSON.parse(fromB64(j.content))) === sig; } catch (e) { same = false; }
+          try {
+            var ex = JSON.parse(fromB64(j.content));
+            // Not told to send prices (or this device has none): keep the price list already on the shop page.
+            if (!cat.length) { var kept = L.cleanCatalog(ex && ex.cards); if (kept) { cat = kept; sig = L.statusSig(rows, cat); } }
+            same = L.statusSig(ex) === sig;
+          } catch (e) { same = false; }
         } else if (g.status !== 404) throw ghFail(g.status);
         if (!same) {
           var n = rows.filter(function (r) { return r.out; }).length;
-          var put = await ghCall('PUT', { message: 'Shop status: ' + n + ' sold out', content: toB64(JSON.stringify(L.buildStatus(rows, Date.now())) + '\n'), branch: GH_BRANCH, sha: sha || undefined });
+          var put = await ghCall('PUT', { message: 'Shop status: ' + n + ' sold out' + (cat.length ? ', ' + cat.length + ' priced cards' : ''), content: toB64(JSON.stringify(L.buildStatus(rows, Date.now(), cat)) + '\n'), branch: GH_BRANCH, sha: sha || undefined });
           if (put.status === 409 || put.status === 422) { if (attempt < 2) continue; throw ghFail(put.status); }
           if (put.status !== 200 && put.status !== 201) throw ghFail(put.status);
         }
-        lsSet(AV_SIG_KEY, sig); lsSet(AV_AT_KEY, String(Date.now()));
+        lsSet(AV_SIG_KEY, L.statusSig(rows)); lsSet(AV_AT_KEY, String(Date.now())); if (want) lsSet(PRICE_KEY, null);
         av.netFail = false; av.okMsg = same ? 'ໜ້າຮ້ານເປັນແບບນີ້ຢູ່ແລ້ວ' : 'ສົ່ງແລ້ວ ໜ້າຮ້ານຈະປ່ຽນພາຍໃນ 1–2 ນາທີ';
         break;
       }
@@ -1670,6 +1678,8 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
     c.appendChild(el('h2', { text: 'ໜ້າຮ້ານ: ມີ / ໝົດ' }));
     c.appendChild(el('p', { class: 'plain', id: 'av-sum', text: !rows.length ? 'ຍັງບໍ່ມີບັດທີ່ໃສ່ລາຄາໃນ ຕັ້ງຄ່າ' : outs.length ? 'ໝົດ ' + outs.length + ' ລາຍການ: ' + outs.map(itemLabel).join(', ') : 'ທຸກລາຍການມີຂາຍ' }));
     c.appendChild(el('p', { class: 'hint', text: 'ລາຍການທີ່ຢູ່ໃນສະຕັອກ ຈະເປັນ ໝົດ ເອງເມື່ອລະຫັດໝົດ ລາຍການທີ່ບໍ່ເຄີຍໃສ່ສະຕັອກຈະເປັນ ມີ ສະເໝີ ແຕ່ກົດ ປິດຂາຍ ເອງໄດ້' }));
+    var ncat = L.buildCatalog(shop()).length;
+    c.appendChild(el('p', { class: 'hint', id: 'av-prices', text: ncat ? 'ກົດ ອັບເດດໜ້າຮ້ານດຽວນີ້ ຫຼືບັນທຶກ ຕັ້ງຄ່າ ເພື່ອສົ່ງລາຄາ ' + ncat + ' ບັດໄປໜ້າຮ້ານ ບັດທີ່ຍັງບໍ່ໃສ່ລາຄາ ໜ້າຮ້ານຈະຂຶ້ນ ສອບຖາມລາຄາ' : 'ຍັງບໍ່ມີລາຄາທີ່ຈະສົ່ງໄປໜ້າຮ້ານ ໜ້າຮ້ານຈະໃຊ້ລາຄາເດີມ' }));
     if (!token) {
       c.appendChild(el('p', { class: 'banner', id: 'av-off', text: 'ໜ້າຮ້ານຍັງບໍ່ອັບເດດ ຕ້ອງໃສ່ token ຂອງ GitHub ກ່ອນ (ສ້າງໃນ GitHub ເລືອກ repo laostore.github.io ໃຫ້ສິດ Contents: Read and write)' }));
       c.appendChild(el('input', { type: 'text', id: 'av-token', placeholder: 'ວາງ token ທີ່ຂຶ້ນຕົ້ນດ້ວຍ github_pat_', 'aria-label': 'token ຂອງ GitHub', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', value: av.tokenDraft,
@@ -1772,7 +1782,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
       var c = p.counts;
       bk.parsed = null; bk.confirm = false; bk.text = '';
       bk.okMsg = 'ກູ້ຄືນແລ້ວ: ບິນ ' + c.bills + ' ໃບ ສະຕັອກ ' + c.codes + ' ລະຫັດ QR ' + c.qrs;
-      markBackup();
+      markBackup(); if (window.GC_WEB && p.data.settings) { lsSet(PRICE_KEY, '1'); availTouch(); }
     } catch (e) { bk.msg = 'ກູ້ຄືນບໍ່ຄົບ ກົດກູ້ຄືນອີກຄັ້ງ ສິ່ງທີ່ກູ້ແລ້ວຍັງຢູ່' + (e && e.code ? ' (' + e.code + ')' : ''); bk.confirm = false; }
     finally { bk.busy = false; refreshBackupCard(); }
   }
@@ -1831,7 +1841,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
     try {
       await state.db.doc('settings/shop').set(out);
       state.settings = out; state.draft = null; state.dirty = false;
-      refreshAll(); renderSettings(); toast('ບັນທຶກການຕັ້ງຄ່າແລ້ວ');
+      refreshAll(); renderSettings(); toast('ບັນທຶກການຕັ້ງຄ່າແລ້ວ'); if (window.GC_WEB) lsSet(PRICE_KEY, '1'); availTouch();
     } catch (e) { msg.textContent = 'ບັນທຶກບໍ່ສຳເລັດ ລອງໃໝ່ອີກຄັ້ງ' + (e && e.code ? ' (' + e.code + ')' : ''); }
     finally { state.busy = false; var sb = $('#set-save'); if (sb) sb.disabled = false; }
   }
