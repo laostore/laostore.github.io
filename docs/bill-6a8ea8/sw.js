@@ -1,5 +1,5 @@
 /* Lets the billing app open without internet. All files are kept in one cache named after the version below. */
-const VERSION = '40f27e434e';
+const VERSION = 'd1920147f9';
 const CACHE = 'gcbill-' + VERSION;
 const FILES = [
   "./",
@@ -20,7 +20,12 @@ const FILES = [
   "fonts/noto-sans-lao-lao-700-normal.woff2",
   "fonts/noto-sans-lao-latin-400-normal.woff2",
   "fonts/noto-sans-lao-latin-600-normal.woff2",
-  "fonts/noto-sans-lao-latin-700-normal.woff2"
+  "fonts/noto-sans-lao-latin-700-normal.woff2",
+  "fonts/urbanist-latin-300-normal.woff2",
+  "fonts/urbanist-latin-400-normal.woff2",
+  "fonts/urbanist-latin-500-normal.woff2",
+  "fonts/urbanist-latin-600-normal.woff2",
+  "fonts/urbanist-latin-700-normal.woff2"
 ];
 
 self.addEventListener('install', (e) => {
