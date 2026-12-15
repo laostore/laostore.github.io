@@ -1,0 +1,1585 @@
+<!DOCTYPE html>
+<html lang="lo">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ອອກບິນ GiftCard Lao Store</title>
+<meta name="description" content="ລະບົບອອກບິນສ່ວນຕົວຂອງ GiftCard Lao Store ເກັບຂໍ້ມູນໃນເຄື່ອງຂອງເຈົ້າຂອງຮ້ານເທົ່ານັ້ນ">
+<meta name="robots" content="noindex,nofollow">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#ECEFF4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1522" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ອອກບິນ">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="fonts.css">
+<style>
+:root{
+  /* Layout: one phone-width column on a cool grey ground, white receipt-like cards, a bottom tab bar. */
+  --bg:#ECEFF4; --card:#FFFFFF; --ink:#141C2B; --muted:#586174; --line:#DCE1EA;
+  --accent:#1D4ED8; --on-accent:#FFFFFF; --accent-soft:#E4EBFC;
+  --waiting:#8A5300; --waiting-bg:#FFEFCF; --paid:#0A6577; --paid-bg:#D8F1F5; --sent:#176638; --sent-bg:#D9F2E2;
+  --danger:#B3261E; --danger-bg:#FBE4E2;
+  --font:'Noto Sans Lao','Noto Sans Lao UI',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1522; --card:#171F30; --ink:#E8ECF4; --muted:#9AA5BA; --line:#2A3449;
+    --accent:#7C9BFF; --on-accent:#0B1226; --accent-soft:#1E2A4A;
+    --waiting:#F3C16B; --waiting-bg:#3A2D12; --paid:#6FD3E6; --paid-bg:#12333B; --sent:#7EDBA3; --sent-bg:#14331F;
+    --danger:#FF8A80; --danger-bg:#3D1B19; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1522; --card:#171F30; --ink:#E8ECF4; --muted:#9AA5BA; --line:#2A3449;
+  --accent:#7C9BFF; --on-accent:#0B1226; --accent-soft:#1E2A4A;
+  --waiting:#F3C16B; --waiting-bg:#3A2D12; --paid:#6FD3E6; --paid-bg:#12333B; --sent:#7EDBA3; --sent-bg:#14331F;
+  --danger:#FF8A80; --danger-bg:#3D1B19; color-scheme:dark;
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.6 var(--font);-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{max-width:520px;margin:0 auto;padding:0 16px calc(96px + env(safe-area-inset-bottom))}
+.top{padding:calc(14px + env(safe-area-inset-top)) 0 8px;display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.top h1{margin:0;font-size:22px;font-weight:700;text-wrap:balance}
+.top .shop{font-size:13px;color:var(--muted)}
+.banner{margin:4px 0 10px;padding:10px 12px;border-radius:10px;background:var(--waiting-bg);color:var(--waiting);font-size:14px}
+.banner[hidden]{display:none}
+.screen[hidden]{display:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px;display:flex;flex-direction:column;gap:10px}
+.card h2{margin:0;font-size:15px;font-weight:600;color:var(--muted)}
+.hint{margin:0;color:var(--muted);font-size:14px}
+.plain{margin:0}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}
+label.f[hidden]{display:none}
+input[type=text],input[type=tel],input[type=search],select,textarea{width:100%;min-height:46px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
+textarea{resize:vertical;min-height:84px}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.row{display:flex;gap:8px;align-items:center}
+.row.wrap{flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:8px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card);font-weight:600;cursor:pointer;text-decoration:none;color:var(--ink);text-align:center}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.danger{color:var(--danger);border-color:var(--danger)}
+.btn.small{min-height:36px;padding:4px 12px;font-size:14px}
+.btn[disabled]{opacity:.55;cursor:default}
+.btn.block{width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:42px;padding:6px 14px;border:1px solid var(--line);border-radius:999px;background:var(--bg);cursor:pointer;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.25}
+.chip small{font-size:12px;color:var(--muted)}
+.chip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+.chip.add{border-style:dashed;color:var(--muted)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{min-height:44px;border:0;background:var(--bg);cursor:pointer;font-weight:600;color:var(--muted);border-left:1px solid var(--line)}
+.seg button:first-child{border-left:0}
+.seg button.on{background:var(--accent);color:var(--on-accent)}
+.seg.sm button{font-size:14px;padding:0 2px}
+.chan{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}
+.line{border:1px solid var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.line .head{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+.line .calc{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:center}
+.line .sum{display:flex;justify-content:space-between;align-items:center;font-variant-numeric:tabular-nums}
+.stepper{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.stepper button{width:40px;min-height:44px;border:0;background:var(--bg);font-size:20px;cursor:pointer}
+.stepper input{width:48px;min-height:44px;border:0;border-radius:0;text-align:center;padding:0;background:var(--card)}
+.x{border:0;background:transparent;color:var(--muted);font-size:22px;line-height:1;min-width:40px;min-height:40px;cursor:pointer;border-radius:10px}
+.total{display:flex;justify-content:space-between;align-items:baseline;font-variant-numeric:tabular-nums}
+.total strong{font-size:26px;color:var(--accent)}
+.msg{margin:0;font-size:14px;color:var(--danger)}
+.msg:empty{display:none}
+.st{display:inline-block;padding:1px 10px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
+.st-waiting{background:var(--waiting-bg);color:var(--waiting)}
+.st-paid{background:var(--paid-bg);color:var(--paid)}
+.st-sent{background:var(--sent-bg);color:var(--sent)}
+.st-void{background:var(--danger-bg);color:var(--danger)}
+.item{width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;gap:10px;cursor:pointer;margin:0 0 8px}
+.item .no{font-family:var(--mono);font-size:13px;color:var(--muted)}
+.item .who{font-weight:600;overflow-wrap:anywhere}
+.item .right{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-variant-numeric:tabular-nums}
+.item .gone{text-decoration:line-through;color:var(--muted)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.tile .k{font-size:13px;color:var(--muted)}
+.tile .v{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tile.main{grid-column:1/-1;background:var(--accent-soft);border-color:var(--accent)}
+.tile.main .v{font-size:28px;color:var(--accent)}
+.bar-row{display:flex;flex-direction:column;gap:3px}
+.bar-row .t{display:flex;justify-content:space-between;gap:8px;font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:99px;background:var(--bg);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:99px}
+.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+.tabs .in{max-width:520px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+.tabs button{border:0;background:transparent;min-height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;color:var(--muted);cursor:pointer}
+.tabs button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs button.on{color:var(--accent);font-weight:700}
+.overlay{position:fixed;inset:0;background:rgba(10,16,28,.55);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.overlay[hidden]{display:none}
+.sheet{width:100%;max-width:520px;max-height:92%;overflow:auto;background:var(--bg);border-radius:18px 18px 0 0;padding:14px 16px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+.sheet .bar-top{display:flex;justify-content:space-between;align-items:center}
+.sheet .bar-top b{font-family:var(--mono);font-size:16px}
+.receipt{position:relative;background:#fff;color:#141C2B;border-radius:6px;padding:20px 18px 22px;border:1px solid #DCE1EA;display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.receipt .shop{font-size:20px;font-weight:700;text-align:center}
+.receipt .logo{display:block;width:64%;max-width:250px;height:auto;margin:2px auto 0}
+.receipt .pay{margin-top:4px;padding:8px 10px;border:2px solid #141C2B;border-radius:8px;text-align:center}
+.receipt .pay b{display:block;font-size:16px}
+.receipt .pay span{display:block;font-size:13px;color:#586174}
+.receipt .sub{font-size:13px;color:#586174;text-align:center}
+.receipt .kv{display:flex;justify-content:space-between;gap:12px;font-size:14px}
+.receipt .kv span:first-child{color:#586174;flex:none}
+.receipt .kv span:last-child{text-align:right;font-weight:600;overflow-wrap:anywhere}
+.receipt .dash{border:0;border-top:2px dashed #C9D0DC;margin:8px 0;width:100%}
+.receipt .ln{display:flex;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums}
+.receipt .ln small{display:block;color:#586174}
+.receipt .tot{display:flex;justify-content:space-between;font-weight:700;font-size:20px;font-variant-numeric:tabular-nums}
+.receipt .terms{font-size:13px;color:#586174;text-align:center}
+.receipt .thanks{font-size:14px;font-weight:700;text-align:center;margin-top:4px}
+.stamp{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%) rotate(-18deg);border:4px solid #B3261E;color:#B3261E;font-weight:700;font-size:34px;padding:2px 18px;border-radius:10px;opacity:.6;pointer-events:none}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;max-width:90%;text-align:center}
+.toast[hidden]{display:none}
+.sugg{display:flex;flex-wrap:wrap;gap:8px}
+.order-box{display:flex;flex-direction:column;gap:8px;border:1px dashed var(--line);border-radius:12px;padding:10px 12px}
+.order-box summary{cursor:pointer;font-weight:600;min-height:28px;display:flex;align-items:center}
+.order-box[open] summary{margin-bottom:8px}
+.order-box:not([open]) > :not(summary){display:none}
+.oref{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-radius:12px;background:var(--accent-soft);color:var(--ink)}
+.oref b{letter-spacing:.03em;font-variant-numeric:tabular-nums}
+.oref[hidden]{display:none}
+#l-hint[hidden]{display:none}
+#o-msg:empty{display:none}
+.group-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.group-head b{font-size:16px}
+.prices{display:flex;flex-direction:column;gap:8px}
+.prices .pr{display:grid;grid-template-columns:1fr 1.3fr auto;gap:8px;align-items:center}
+.stk{width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;margin:0 0 8px}
+.stk .n{font-weight:600;overflow-wrap:anywhere}
+.stk .c{font-size:13px;color:var(--muted)}
+.stk .av{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:24px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}
+.stk.low .av b{color:var(--danger)}
+.chip small.low{color:var(--danger);font-weight:600}
+.code-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.code-row .cd{flex:1;min-width:0;display:flex;flex-direction:column}
+.code-row .cd code{font-family:var(--mono);font-size:14px;overflow-wrap:anywhere}
+.code-row .cd small{font-size:12px;color:var(--muted)}
+.codes-box{font-family:var(--mono);font-size:14px;min-height:120px}
+.check{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;color:var(--ink)}
+.check input{width:22px;height:22px;flex:none}
+.qr-row{display:flex;align-items:center;gap:10px}
+.qr-thumb{width:64px;height:64px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:8px;flex:none}
+.qr-thumb[hidden]{display:none}
+.qr-thumb.px{image-rendering:pixelated}
+.qr-prev{width:112px;height:112px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top"><h1 id="title">ອອກບິນໃໝ່</h1><span class="shop" id="shopname"></span></header>
+  <div class="banner" id="banner" role="status">ກຳລັງເຊື່ອມຕໍ່ບ່ອນເກັບບິນ…</div>
+
+  <section class="screen" id="s-new">
+    <div class="card">
+      <h2>1 · ລູກຄ້າ</h2>
+      <div class="chan">ລູກຄ້າມາຈາກ<div class="seg sm" id="f-channel" role="group" aria-label="ລູກຄ້າມາຈາກ"></div></div>
+      <label class="f" for="f-name" id="l-name"><span id="l-name-t">ຊື່ລູກຄ້າ</span>
+        <input type="text" id="f-name" autocomplete="off" placeholder="ຊື່ລູກຄ້າ">
+      </label>
+      <label class="f" for="f-phone" id="l-phone">ເບີ WhatsApp
+        <input type="tel" id="f-phone" inputmode="tel" autocomplete="off" placeholder="020 XXXX XXXX">
+      </label>
+      <p class="hint" id="l-hint">ໃສ່ຊື່ ຫຼື ເບີ ຢ່າງໃດຢ່າງໜຶ່ງກໍໄດ້ ຖ້າມີເບີ ຈະສົ່ງບິນດ້ວຍປຸ່ມດຽວໄດ້</p>
+      <div class="sugg" id="f-sugg"></div>
+    </div>
+    <div class="card">
+      <h2>2 · ລາຍການ</h2>
+      <details class="order-box" id="order-box" open>
+        <summary>ວາງຂໍ້ຄວາມອໍເດີຈາກລູກຄ້າ</summary>
+        <textarea id="o-text" rows="4" autocomplete="off" placeholder="ກົດຄ້າງ ແລ້ວວາງຂໍ້ຄວາມທີ່ລູກຄ້າສົ່ງມາທາງ WhatsApp ລາຍການຈະເຕີມໃຫ້ເອງ" aria-label="ຂໍ້ຄວາມຄຳສັ່ງຊື້"></textarea>
+        <button type="button" class="btn block" id="o-go">ເຕີມລາຍການຈາກຂໍ້ຄວາມ</button>
+        <p class="hint" id="o-msg" role="status"></p>
+      </details>
+      <div class="oref" id="o-ref" hidden><span>ອໍເດີ <b id="o-ref-no"></b></span><button type="button" class="btn small" id="o-ref-x">ເອົາອອກ</button></div>
+      <div class="chips" id="f-cards"></div>
+      <div class="chips" id="f-values"></div>
+      <div id="f-lines" class="row" style="flex-direction:column;align-items:stretch"></div>
+    </div>
+    <div class="card">
+      <h2>3 · ສະຖານະ</h2>
+      <div class="seg" id="f-status" role="group" aria-label="ສະຖານະ"></div>
+    </div>
+    <div class="card">
+      <div class="total"><span>ລວມທັງໝົດ</span><strong id="f-total">0 ກີບ</strong></div>
+      <p class="msg" id="f-msg" role="alert"></p>
+      <button class="btn primary block" id="f-save" type="button">ບັນທຶກບິນ</button>
+    </div>
+  </section>
+
+  <section class="screen" id="s-history" hidden>
+    <div class="card"><input type="search" id="h-q" placeholder="ຄົ້ນຫາ ຊື່, ເບີ, ເລກບິນ ຫຼື ເລກອໍເດີ" aria-label="ຄົ້ນຫາບິນ"></div>
+    <div id="h-list"></div>
+  </section>
+
+  <section class="screen" id="s-stock" hidden></section>
+  <section class="screen" id="s-summary" hidden></section>
+  <section class="screen" id="s-settings" hidden></section>
+</div>
+
+<nav class="tabs" aria-label="ເມນູ"><div class="in" id="tabs"></div></nav>
+<div class="overlay" id="overlay" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script async src="vendor/qrcode.js"></script>
+<script async src="vendor/jsQR.min.js"></script>
+<script>window.GC_WEB = true;</script>
+<script src="localdb.js"></script>
+<script src="logic.js"></script>
+<script src="logo.js"></script>
+<script>
+(function () {
+  'use strict';
+  var L = window.BillLogic;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+
+  function el(tag, props) {
+    var n = document.createElement(tag);
+    if (props) Object.keys(props).forEach(function (k) {
+      var v = props[k];
+      if (v == null || v === false) return;
+      if (k === 'class') n.className = v;
+      else if (k === 'text') n.textContent = v;
+      else if (k === 'value') n.value = v;
+      else if (k.slice(0, 2) === 'on') n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, v === true ? '' : v);
+    });
+    for (var i = 2; i < arguments.length; i++) append(n, arguments[i]);
+    return n;
+  }
+  function append(n, c) {
+    if (c == null || c === false) return;
+    if (Array.isArray(c)) { c.forEach(function (x) { append(n, x); }); return; }
+    n.append(c.nodeType ? c : document.createTextNode(String(c)));
+  }
+
+  var QUICK_CARDS = [
+    { name: 'iTunes USD', group: 'USD' }, { name: 'iTunes THB', group: 'THB' },
+    { name: 'PSN', group: 'USD' }, { name: 'Steam', group: 'USD' }, { name: 'Google Play', group: 'USD' }
+  ];
+  var QUICK_VALUES = { USD: ['$5', '$10', '$15', '$20', '$25', '$50', '$100'], THB: ['฿100', '฿300', '฿500', '฿1,000'] };
+  var DEFAULT_TERMS = 'ບັດດິຈິຕອນ ເມື່ອສົ່ງລະຫັດແລ້ວ ບໍ່ຮັບຄືນເງິນ';
+  var OFF = 7 * 3600 * 1000, DAY = 86400000;
+
+  var state = {
+    db: null, dl: null, conn: 'connecting', got: { settings: false, bills: false, stock: false, qrs: false },
+    settings: null, bills: [], stock: [], qrs: [], logo: '', tab: 'new', sheetNo: null, sheetKind: null, cancelOpen: false, copyText: '',
+    returnOnVoid: false, showCodes: false, stockKey: null, stockFilter: 0, stockShown: 100, revealed: {},
+    stockForm: { card: '', value: '', text: '' }, qrForm: { name: '', currency: 'LAK', text: '', useLogo: true, img: '', msg: '', logoMsg: '' }, qrDel: '',
+    sumRange: 'today', q: '', shown: 60, draft: null, dirty: false, busy: false,
+    bk: { text: '', parsed: null, msg: '', okMsg: '', confirm: false, busy: false, copy: '' },
+    form: { phone: '', name: '', channel: 'whatsapp', card: null, lines: [], status: 'waiting', currency: 'LAK', orderNo: '' }
+  };
+
+  function defaultSettings() {
+    return {
+      name: 'GiftCard Lao Store', whatsapp: '2056259666', terms: DEFAULT_TERMS,
+      cards: QUICK_CARDS.map(function (c, i) { return { id: 'c' + (i + 1), name: c.name, group: c.group }; }),
+      groups: { USD: [], THB: [] }, groupCur: { USD: 'LAK', THB: 'THB' }, lowStock: 3
+    };
+  }
+  function shop() {
+    var d = defaultSettings(), s = state.settings;
+    if (!s) return d;
+    var groups = s.groups && typeof s.groups === 'object' ? s.groups : d.groups, groupCur = {};
+    Object.keys(groups).forEach(function (g) {
+      var c = s.groupCur && s.groupCur[g];
+      groupCur[g] = c === 'THB' || c === 'LAK' ? c : (g.toUpperCase() === 'THB' ? 'THB' : 'LAK');
+    });
+    return {
+      name: s.name || d.name, whatsapp: s.whatsapp != null ? s.whatsapp : d.whatsapp, terms: s.terms != null ? s.terms : d.terms,
+      cards: Array.isArray(s.cards) ? s.cards : d.cards,
+      groups: groups, groupCur: groupCur,
+      lowStock: Number.isInteger(s.lowStock) && s.lowStock >= 0 ? s.lowStock : d.lowStock
+    };
+  }
+  // Each price group is paid in kip or baht. A group without a saved choice follows its name (THB means baht).
+  function groupCurrency(card) { return card && shop().groupCur[card.group] === 'THB' ? 'THB' : 'LAK'; }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function digitsNum(str) { var d = String(str).replace(/\D/g, ''); return d === '' ? '' : Number(d); }
+
+  var toastTimer;
+  function toast(t) {
+    var n = $('#toast'); n.textContent = t; n.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { n.hidden = true; }, 2600);
+  }
+
+  /* ---------- connection ---------- */
+  function renderBanner() {
+    var b = $('#banner'), t = '';
+    if (state.conn === 'connecting') t = 'ກຳລັງເຊື່ອມຕໍ່ບ່ອນເກັບບິນ…';
+    else if (state.conn === 'slow') t = 'ເຊື່ອມຕໍ່ຊ້າ ຂໍ້ມູນອາດບໍ່ຄົບ ລໍຖ້າແດ່';
+    else if (state.conn === 'none') t = 'ໜ້ານີ້ຍັງບັນທຶກບິນບໍ່ໄດ້ ກະລຸນາເປີດຜ່ານບັນຊີ Claude ຂອງເຈົ້າ';
+    else if (state.conn === 'error') t = 'ການເຊື່ອມຕໍ່ຂາດ ກະລຸນາໂຫຼດໜ້ານີ້ໃໝ່';
+    else if (backupDue()) t = 'ຄວນສຳຮອງຂໍ້ມູນ ໄປທີ່ ຕັ້ງຄ່າ ແລ້ວກົດ ບັນທຶກເປັນໄຟລ໌';
+    b.textContent = t; b.hidden = !t;
+  }
+  function markGot(name, snap) {
+    if (snap.metadata && snap.metadata.fromCache) return;
+    state.got[name] = true;
+    if (state.got.settings && state.got.bills && state.got.stock && state.got.qrs && state.conn !== 'error') { state.conn = 'ok'; renderBanner(); }
+  }
+  function refreshAll() {
+    $('#shopname').textContent = shop().name; renderBanner();
+    renderNewDynamic(); renderHistory(); if (state.tab === 'summary') renderSummary(); if (state.tab === 'stock') renderStock(); renderSheet();
+    if (state.tab === 'settings' && !state.dirty) { state.draft = null; renderSettings(); }
+  }
+  function subscribe() {
+    var db = state.db;
+    var onErr = function () { state.conn = 'error'; renderBanner(); };
+    db.doc('settings/shop').onSnapshot(function (snap) {
+      state.settings = snap.exists ? snap.data() : null; markGot('settings', snap); refreshAll();
+    }, onErr);
+    db.collection('bills').onSnapshot(function (snap) {
+      state.bills = snap.docs.map(function (d) { var x = Object.assign({}, d.data()); if (!x.no) x.no = d.id; return x; });
+      markGot('bills', snap); refreshAll();
+    }, onErr);
+    db.collection('stock').onSnapshot(function (snap) {
+      state.stock = snap.docs.map(function (d) { return Object.assign({}, d.data(), { id: d.id }); });
+      markGot('stock', snap); renderBanner(); renderValues(); if (state.tab === 'stock') renderStock(); if (state.sheetKind === 'stock') renderSheet(); else if (state.sheetKind === 'bill' && !state.cancelOpen) renderSheet();
+    }, onErr);
+    db.doc('settings/logo').onSnapshot(function (snap) {
+      state.logo = snap.exists && snap.data().img ? snap.data().img : '';
+      refreshQrCard(); regenQr();
+    }, onErr);
+    db.collection('qrs').onSnapshot(function (snap) {
+      state.qrs = snap.docs.map(function (d) { return Object.assign({}, d.data(), { id: d.id }); });
+      markGot('qrs', snap); refreshQrCard(); if (state.sheetKind === 'bill' && !state.cancelOpen) renderSheet();
+    }, onErr);
+  }
+  async function claudeUse(name) {
+    try { return (window.claude && window.claude.use) ? await window.claude.use(name) : null; } catch (e) { return null; }
+  }
+  async function connect() {
+    var slow = setTimeout(function () { if (state.conn === 'connecting') { state.conn = 'slow'; renderBanner(); } }, 10000);
+    state.dl = await claudeUse('downloads');
+    state.db = await claudeUse('db');
+    clearTimeout(slow);
+    if (!state.db) { state.conn = 'none'; renderBanner(); return; }
+    if (state.conn !== 'ok') { state.conn = 'connecting'; renderBanner(); }
+    setTimeout(function () { if (state.conn === 'connecting') { state.conn = 'slow'; renderBanner(); } }, 10000);
+    subscribe();
+  }
+
+  /* ---------- tabs ---------- */
+  var TABS = [
+    { id: 'new', label: 'ບິນໃໝ່', title: 'ອອກບິນໃໝ່', d: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6' },
+    { id: 'history', label: 'ປະຫວັດ', title: 'ປະຫວັດບິນ', d: 'M12 7v5l3 2M3.5 12a8.5 8.5 0 1 0 2.5-6M3 4v4h4' },
+    { id: 'stock', label: 'ສະຕັອກ', title: 'ສະຕັອກລະຫັດບັດ', d: 'M3 7l9-4 9 4-9 4zM3 7v10l9 4 9-4V7M12 11v10' },
+    { id: 'summary', label: 'ສະຫຼຸບ', title: 'ສະຫຼຸບຍອດຂາຍ', d: 'M5 20V11M12 20V4M19 20v-6' },
+    { id: 'settings', label: 'ຕັ້ງຄ່າ', title: 'ຕັ້ງຄ່າ', d: 'M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6' }
+  ];
+  function buildTabs() {
+    var box = $('#tabs');
+    TABS.forEach(function (t) {
+      var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      var p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', t.d); svg.appendChild(p);
+      var b = el('button', { type: 'button', 'data-tab': t.id, onclick: function () { switchTab(t.id); } }, svg, el('span', { text: t.label }));
+      box.appendChild(b);
+    });
+  }
+  function switchTab(id) {
+    state.tab = id;
+    TABS.forEach(function (t) {
+      $('#s-' + t.id).hidden = t.id !== id;
+      $('[data-tab="' + t.id + '"]').classList.toggle('on', t.id === id);
+      if (t.id === id) $('#title').textContent = t.title;
+    });
+    if (id === 'history') renderHistory();
+    if (id === 'summary') renderSummary();
+    if (id === 'stock') renderStock();
+    if (id === 'settings') { if (!state.dirty) state.draft = null; renderSettings(); }
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- new bill ---------- */
+  function seg(box, options, current, pick) {
+    box.replaceChildren();
+    options.forEach(function (o) {
+      box.appendChild(el('button', { type: 'button', class: o.id === current ? 'on' : '', text: o.label, onclick: function () { pick(o.id); } }));
+    });
+  }
+  function channelOptions() { return L.CHANNELS.map(function (k) { return { id: k, label: L.CHANNEL_LABEL[k] }; }); }
+  function renderSeg() {
+    seg($('#f-channel'), channelOptions(), state.form.channel, function (id) { state.form.channel = id; renderSeg(); renderSugg(); });
+    syncCustomerField();
+    seg($('#f-status'), [{ id: 'paid', label: 'ຊຳລະແລ້ວ' }, { id: 'waiting', label: 'ລໍຖ້າຊຳລະ' }], state.form.status,
+      function (id) { state.form.status = id; renderSeg(); });
+  }
+  // Every channel has a name field. WhatsApp also has an optional phone field (name or phone, either one is enough);
+  // with the phone the bill can be sent with one tap, without it the bill text is copied into the chat.
+  function syncCustomerField() {
+    var ch = state.form.channel, wa = ch === 'whatsapp', label = L.CHANNEL_LABEL[ch] || '';
+    $('#l-phone').hidden = !wa; $('#l-hint').hidden = !wa;
+    $('#l-name-t').textContent = wa ? 'ຊື່ລູກຄ້າ' : 'ຊື່ລູກຄ້າ ໃນ ' + label;
+    $('#f-name').placeholder = wa ? 'ຊື່ລູກຄ້າ' : 'ຊື່ທີ່ເຫັນໃນ ' + label;
+  }
+  function currentCard() {
+    var id = state.form.card;
+    return shop().cards.filter(function (c) { return c.id === id; })[0] || null;
+  }
+  function renderCards() {
+    var box = $('#f-cards'); box.replaceChildren();
+    shop().cards.forEach(function (c) {
+      box.appendChild(el('button', { type: 'button', class: 'chip' + (c.id === state.form.card ? ' on' : ''), text: c.name,
+        onclick: function () { state.form.card = c.id; renderCards(); renderValues(); } }));
+    });
+  }
+  function addLine(card, value, price) {
+    var f = state.form, cur = groupCurrency(card);
+    if (f.lines.length && f.currency !== cur) {
+      showErr('ບິນນີ້ເປັນເງິນ' + L.CURRENCY_LABEL[f.currency] + ' ແຕ່ບັດນີ້ໃຊ້ເງິນ' + L.CURRENCY_LABEL[cur] + ' ກະລຸນາແຍກເປັນອີກບິນ');
+      return;
+    }
+    showErr('');
+    if (!f.lines.length && f.currency !== cur) {
+      f.currency = cur;
+      renderSeg();
+    }
+    var same = price !== '' && f.lines.filter(function (l) { return l.card === card.name && l.value === value && Number(l.price) === Number(price); })[0];
+    if (same) same.qty++; else f.lines.push({ card: card.name, value: value, qty: 1, price: price });
+    renderLines();
+  }
+  // Fill the bill from the text a customer sent from the storefront. Card, value and quantity come from the text; prices come from the shop's own list.
+  var ORDER_WHY = { unknown: 'ບໍ່ພົບບັດ ຫຼື ມູນຄ່ານີ້ໃນລາຄາຂອງຮ້ານ', qty: 'ຈຳນວນຜິດປົກກະຕິ', currency: 'ເງິນຄົນລະສະກຸນ ແຍກເປັນອີກບິນ' };
+  function renderOrderRef() {
+    var no = state.form.orderNo;
+    $('#o-ref').hidden = !no; $('#o-ref-no').textContent = no || '';
+  }
+  function applyOrder() {
+    var f = state.form, msg = $('#o-msg');
+    var say = function (t, bad) { msg.className = bad ? 'msg' : 'hint'; msg.textContent = t; };
+    var r = L.parseOrder($('#o-text').value, shop());
+    if (!r.lines.length && !r.skipped.length) { say('ບໍ່ພົບລາຍການໃນຂໍ້ຄວາມ ຕ້ອງເປັນແບບ "1. iTunes $10 × 2" ທີ່ໜ້າຮ້ານສົ່ງມາ', true); return; }
+    var skipped = r.skipped.slice(0, 4).map(function (x) { return x.text + ' (' + ORDER_WHY[x.reason] + ')'; }).join(' · ') + (r.skipped.length > 4 ? ' …' : '');
+    if (!r.lines.length) { say('ຂ້າມທຸກລາຍການ: ' + skipped, true); return; }
+    if (r.orderNo) {
+      var twin = L.findOrderBill(state.bills, r.orderNo);
+      if (twin) { say('ອໍເດີ ' + r.orderNo + ' ມີບິນແລ້ວ ' + twin.no + ' (' + (L.STATUS_LABEL[twin.status] || '') + ') ຖ້າຕ້ອງການອອກໃໝ່ ໃຫ້ຍົກເລີກບິນເກົ່າກ່ອນ', true); return; }
+      if (f.orderNo === r.orderNo) { say('ອໍເດີ ' + r.orderNo + ' ຢູ່ໃນບິນນີ້ແລ້ວ ບໍ່ຕ້ອງວາງຊ້ຳ', true); return; }
+      if (f.orderNo) { say('ບິນນີ້ມີອໍເດີ ' + f.orderNo + ' ແລ້ວ ບັນທຶກບິນນັ້ນກ່ອນ ຫຼື ກົດ "ເອົາອອກ" ແລ້ວວາງໃໝ່', true); return; }
+    }
+    if (f.lines.length && f.currency !== r.currency) {
+      say('ບິນນີ້ເປັນເງິນ' + L.CURRENCY_LABEL[f.currency] + ' ແຕ່ຄຳສັ່ງຊື້ເປັນເງິນ' + L.CURRENCY_LABEL[r.currency] + ' ກະລຸນາແຍກເປັນອີກບິນ', true); return;
+    }
+    if (!f.lines.length && f.currency !== r.currency) { f.currency = r.currency; renderSeg(); }
+    r.lines.forEach(function (l) {
+      var same = f.lines.filter(function (x) { return x.card === l.card && x.value === l.value && Number(x.price) === l.price; })[0];
+      if (same) same.qty = Number(same.qty) + l.qty; else f.lines.push({ card: l.card, value: l.value, qty: l.qty, price: l.price });
+    });
+    if (r.orderNo) {
+      f.orderNo = r.orderNo;
+      if (f.channel !== 'whatsapp') { f.channel = 'whatsapp'; renderSeg(); renderSugg(); } // an order from the storefront always arrives on WhatsApp
+    }
+    // The customer's phone rides along in the order text: it fills the WhatsApp phone field, so the name can stay empty.
+    var phoneHow = '';
+    if (r.phone) {
+      if (f.channel !== 'whatsapp') { f.channel = 'whatsapp'; renderSeg(); }
+      var typed = f.phone.trim() ? L.normalizePhone(f.phone) : '';
+      if (!typed) { f.phone = L.displayPhone(r.phone); $('#f-phone').value = f.phone; phoneHow = 'filled'; }
+      else if (typed !== r.phone) phoneHow = 'differs';
+      renderSugg();
+    }
+    showErr(''); renderLines(); renderOrderRef();
+    $('#o-text').value = '';
+    var head = 'ເຕີມ ' + r.lines.length + ' ລາຍການ' + (phoneHow === 'filled' ? ' ແລະ ເບີໂທ ' + L.displayPhone(r.phone) : '') + (r.orderNo ? ' ຈາກອໍເດີ ' + r.orderNo : '') + ' ແລ້ວ ';
+    var tail = phoneHow === 'filled' ? 'ກົດບັນທຶກໄດ້ເລີຍ (ໃສ່ຊື່ເພີ່ມໄດ້)' : 'ໃສ່ຊື່ລູກຄ້າ ແລ້ວບັນທຶກ';
+    var warn = phoneHow === 'differs' ? ' · ເບີໃນຂໍ້ຄວາມ ' + L.displayPhone(r.phone) + ' ບໍ່ກົງກັບເບີທີ່ໃສ່ໄວ້ ບໍ່ໄດ້ປ່ຽນ' : '';
+    say(head + tail + warn + (r.skipped.length ? ' · ຂ້າມ: ' + skipped : ''), !!r.skipped.length || phoneHow === 'differs');
+    if (!f.name.trim() && !f.phone.trim()) { try { $('#f-name').focus(); } catch (e) {} }
+  }
+  function renderValues() {
+    var box = $('#f-values'); box.replaceChildren();
+    var card = currentCard();
+    if (!card) { box.appendChild(el('p', { class: 'hint', text: 'ແຕະປະເພດບັດ ແລ້ວເລືອກມູນຄ່າ' })); return; }
+    var vals = (shop().groups[card.group] || []), cur = groupCurrency(card), low = shop().lowStock;
+    var tracked = {};
+    state.stock.forEach(function (b) { tracked[b.card + '\u0000' + b.value] = true; });
+    vals.forEach(function (v) {
+      var hasPrice = v.price !== '' && v.price != null;
+      var left = null;
+      if (tracked[card.name + '\u0000' + v.value]) {
+        var n = L.availableCount(state.stock, card.name, v.value);
+        left = el('small', { class: L.isLow(n, low) ? 'low' : '', text: n ? 'ເຫຼືອ ' + n : 'ໝົດ' });
+      }
+      box.appendChild(el('button', { type: 'button', class: 'chip', onclick: function () { addLine(card, v.value, hasPrice ? Number(v.price) : ''); } },
+        el('span', { text: v.value }), el('small', { text: hasPrice ? L.formatMoney(v.price, cur) : 'ໃສ່ລາຄາເອງ' }), left));
+    });
+    box.appendChild(el('button', { type: 'button', class: 'chip add', text: '+ ກຳນົດເອງ', onclick: function () { addLine(card, '', ''); } }));
+    if (!vals.length) box.appendChild(el('p', { class: 'hint', text: 'ຍັງບໍ່ໄດ້ຕັ້ງລາຄາຂອງບັດນີ້ ໄປທີ່ ຕັ້ງຄ່າ ເພື່ອໃສ່ລາຄາ' }));
+  }
+  function renderLines() {
+    var box = $('#f-lines'); box.replaceChildren();
+    var f = state.form;
+    if (!f.lines.length) { box.appendChild(el('p', { class: 'hint', text: 'ຍັງບໍ່ມີລາຍການໃນບິນ' })); updateTotal(); return; }
+    f.lines.forEach(function (l, i) {
+      var sum = el('span', { class: 'v' });
+      var upd = function () { sum.textContent = L.formatMoney((Number(l.qty) || 0) * (Number(l.price) || 0), f.currency); updateTotal(); };
+      var qty = el('input', { type: 'text', inputmode: 'numeric', value: String(l.qty), 'aria-label': 'ຈຳນວນ',
+        onfocus: function (e) { e.target.select(); },
+        oninput: function (e) { l.qty = parseInt(e.target.value.replace(/\D/g, ''), 10) || 0; upd(); } });
+      var step = function (d) { l.qty = Math.max(1, (Number(l.qty) || 0) + d); qty.value = String(l.qty); upd(); };
+      box.appendChild(el('div', { class: 'line' },
+        el('div', { class: 'head' }, el('span', { text: l.card }),
+          el('button', { type: 'button', class: 'x', 'aria-label': 'ລຶບລາຍການ', text: '×', onclick: function () { f.lines.splice(i, 1); renderLines(); } })),
+        el('input', { type: 'text', value: l.value, placeholder: 'ມູນຄ່າ ເຊັ່ນ $10', 'aria-label': 'ມູນຄ່າບັດ', oninput: function (e) { l.value = e.target.value; } }),
+        el('div', { class: 'calc' },
+          el('div', { class: 'stepper' },
+            el('button', { type: 'button', 'aria-label': 'ຫຼຸດ', text: '−', onclick: function () { step(-1); } }), qty,
+            el('button', { type: 'button', 'aria-label': 'ເພີ່ມ', text: '+', onclick: function () { step(1); } })),
+          el('input', { type: 'text', inputmode: 'numeric', value: l.price === '' ? '' : String(l.price), placeholder: 'ລາຄາ/ໃບ (' + L.CURRENCY_LABEL[f.currency] + ')', 'aria-label': 'ລາຄາຕໍ່ໃບ',
+            oninput: function (e) { l.price = digitsNum(e.target.value); upd(); } })),
+        el('div', { class: 'sum' }, el('span', { class: 'hint', text: 'ລວມລາຍການ' }), sum)));
+      sum.textContent = L.formatMoney((Number(l.qty) || 0) * (Number(l.price) || 0), f.currency);
+    });
+    updateTotal();
+  }
+  function updateTotal() { $('#f-total').textContent = L.formatMoney(L.billTotal(state.form.lines), state.form.currency); }
+
+  function renderSugg() {
+    var box = $('#f-sugg'); box.replaceChildren();
+    var f = state.form, wa = f.channel === 'whatsapp';
+    var q = wa && f.phone.trim() ? f.phone : f.name;
+    L.suggestCustomers(state.bills, f.channel, q).forEach(function (c) {
+      box.appendChild(el('button', { type: 'button', class: 'chip', text: c.value, onclick: function () {
+        if (wa && !/[^\d\s+()\-]/.test(c.value)) { f.phone = c.value; $('#f-phone').value = c.value; } else { f.name = c.value; $('#f-name').value = c.value; }
+        renderSugg();
+      } }));
+    });
+  }
+  function renderNewDynamic() { renderCards(); renderValues(); renderSugg(); }
+
+  function resetForm() {
+    var f = state.form; f.phone = ''; f.name = ''; f.channel = 'whatsapp'; f.lines = []; f.card = null; f.status = 'waiting'; f.currency = 'LAK'; f.orderNo = '';
+    $('#f-phone').value = ''; $('#f-name').value = ''; $('#f-msg').textContent = '';
+    $('#o-text').value = ''; $('#o-msg').textContent = ''; $('#order-box').open = true;
+    renderSeg(); renderNewDynamic(); renderLines(); renderOrderRef();
+  }
+  function showErr(t) { $('#f-msg').textContent = t; }
+
+  async function saveBill() {
+    if (state.busy) return;
+    var f = state.form;
+    if (!state.db) { showErr('ບັນທຶກບໍ່ໄດ້ ເພາະຍັງເຊື່ອມຕໍ່ບ່ອນເກັບບິນບໍ່ໄດ້'); return; }
+    var lines = L.validLines(f.lines).map(function (l) { return { card: l.card, value: String(l.value || '').trim(), qty: Number(l.qty), price: Number(l.price) }; });
+    if (!lines.length) { showErr('ເພີ່ມລາຍການ ແລະ ໃສ່ລາຄາກ່ອນບັນທຶກ'); return; }
+    if (lines.length !== f.lines.length) { showErr('ມີລາຍການທີ່ຍັງບໍ່ໃສ່ລາຄາ ຫຼື ຈຳນວນ ໃສ່ໃຫ້ຄົບ ຫຼື ລຶບລາຍການນັ້ນອອກກ່ອນ'); return; }
+    var wa = f.channel === 'whatsapp', name = f.name.trim(), rawPhone = wa ? f.phone.trim() : '', phone = rawPhone ? L.normalizePhone(rawPhone) : '';
+    if (rawPhone && !phone) { showErr('ເບີ WhatsApp ບໍ່ຖືກຕ້ອງ ກວດເບີອີກຄັ້ງ'); return; }
+    if (wa && !rawPhone && !name) { showErr('ໃສ່ຊື່ ຫຼື ເບີ WhatsApp ຂອງລູກຄ້າ'); return; }
+    if (!wa && !name) { showErr('ໃສ່ຊື່ລູກຄ້າ ໃນ ' + L.CHANNEL_LABEL[f.channel]); return; }
+    var twin = L.findOrderBill(state.bills, f.orderNo);
+    if (twin) { showErr('ອໍເດີ ' + f.orderNo + ' ມີບິນແລ້ວ ' + twin.no + ' ຖ້າຕ້ອງການອອກໃໝ່ ໃຫ້ຍົກເລີກບິນເກົ່າກ່ອນ'); return; }
+    state.busy = true; $('#f-save').disabled = true; showErr('');
+    try {
+      var snap = await state.db.collection('bills').get();
+      if (snap.metadata && snap.metadata.fromCache) { await sleep(900); snap = await state.db.collection('bills').get(); }
+      var used = snap.docs.map(function (d) { return d.id; }).concat(state.bills.map(function (b) { return b.no; }));
+      var no = L.nextBillNo(used);
+      for (var i = 0; i < 6; i++) {
+        var ex = await state.db.doc('bills/' + no).get();
+        if (!ex.exists) break;
+        used.push(no); no = L.nextBillNo(used);
+      }
+      var bill = { no: no, createdAt: Date.now(), customerName: name, customerPhone: phone, channel: f.channel,
+        lines: lines, currency: f.currency, status: f.status, voided: false, total: L.billTotal(lines) };
+      if (f.orderNo) bill.orderNo = f.orderNo;
+      await state.db.doc('bills/' + no).set(bill);
+      if (!state.bills.some(function (b) { return b.no === no; })) state.bills.push(bill);
+      resetForm(); renderHistory(); toast('ບັນທຶກບິນ ' + no + ' ແລ້ວ');
+      state.cancelOpen = false; openSheet(no);
+    } catch (e) {
+      showErr('ບັນທຶກບໍ່ສຳເລັດ ລອງໃໝ່ອີກຄັ້ງ' + (e && e.code ? ' (' + e.code + ')' : ''));
+    } finally { state.busy = false; $('#f-save').disabled = false; }
+  }
+
+  /* ---------- history ---------- */
+  function statusChip(b) {
+    if (b.voided) return el('span', { class: 'st st-void', text: 'ຍົກເລີກ' });
+    return el('span', { class: 'st st-' + b.status, text: L.STATUS_LABEL[b.status] || '' });
+  }
+  function renderHistory() {
+    var box = $('#h-list'); box.replaceChildren();
+    var list = L.searchBills(state.bills, state.q);
+    if (!list.length) {
+      box.appendChild(el('p', { class: 'hint', text: state.q ? 'ບໍ່ພົບບິນທີ່ຄົ້ນຫາ' : 'ຍັງບໍ່ມີບິນ ເລີ່ມອອກບິນທຳອິດໄດ້ທີ່ແຖບ ບິນໃໝ່' }));
+      return;
+    }
+    list.slice(0, state.shown).forEach(function (b) {
+      box.appendChild(el('button', { type: 'button', class: 'item', onclick: function () { state.cancelOpen = false; openSheet(b.no); } },
+        el('span', { class: 'grow' },
+          el('span', { class: 'no', text: b.no + ' · ' + L.formatDateTime(b.createdAt) + (L.channelOf(b) !== 'other' ? ' · ' + L.CHANNEL_LABEL[L.channelOf(b)] : '') }), el('br'),
+          el('span', { class: 'who', text: b.customerName || L.displayPhone(b.customerPhone) || 'ບໍ່ມີຊື່' })),
+        el('span', { class: 'right' }, el('span', { class: b.voided ? 'gone' : '', text: L.formatMoney(L.billTotal(b.lines), L.curOf(b)) }), statusChip(b))));
+    });
+    if (list.length > state.shown) box.appendChild(el('button', { type: 'button', class: 'btn block', text: 'ສະແດງເພີ່ມ', onclick: function () { state.shown += 60; renderHistory(); } }));
+  }
+
+  /* ---------- bill sheet ---------- */
+  function openSheet(no) { state.sheetNo = no; state.sheetKind = 'bill'; state.copyText = ''; state.showCodes = false; state.returnOnVoid = false; renderSheet(); }
+  function closeSheet() { state.sheetNo = null; state.sheetKind = null; state.cancelOpen = false; state.revealed = {}; renderSheet(); }
+  function findBill(no) { return state.bills.filter(function (b) { return b.no === no; })[0]; }
+  function receipt(b) {
+    var s = shop(), cur = L.curOf(b);
+    var who = [b.customerName, L.displayPhone(b.customerPhone)].filter(Boolean).join(' · ');
+    var kv = function (k, v, cls) { return el('div', { class: 'kv' }, el('span', { text: k }), el('span', { class: cls || '', text: v })); };
+    var r = el('div', { class: 'receipt' },
+      window.SHOP_LOGO ? el('img', { class: 'logo', src: window.SHOP_LOGO, alt: s.name, width: (window.SHOP_LOGO_SIZE || [640, 330])[0], height: (window.SHOP_LOGO_SIZE || [640, 330])[1] }) : el('div', { class: 'shop', text: s.name }),
+      el('div', { class: 'sub', text: 'ໃບບິນ' }),
+      el('hr', { class: 'dash' }),
+      kv('ເລກບິນ', b.no), kv('ວັນທີ', L.formatDateTime(b.createdAt)), b.orderNo ? kv('ອໍເດີ', b.orderNo) : null, kv('ລູກຄ້າ', who || '-'),
+      el('hr', { class: 'dash' }));
+    L.validLines(b.lines).forEach(function (l) {
+      r.appendChild(el('div', { class: 'ln' },
+        el('span', {}, L.lineLabel(l), el('small', { text: l.qty + ' × ' + L.formatMoney(l.price, cur) })),
+        el('span', { text: L.formatMoney(l.qty * l.price, cur) })));
+    });
+    r.appendChild(el('hr', { class: 'dash' }));
+    r.appendChild(el('div', { class: 'tot' }, el('span', { text: 'ລວມ' }), el('span', { text: L.formatMoney(L.billTotal(b.lines), cur) })));
+    r.appendChild(kv('ສະຖານະ', b.voided ? 'ຍົກເລີກ' : (L.STATUS_LABEL[b.status] || '')));
+    r.appendChild(el('hr', { class: 'dash' }));
+    if (s.terms) r.appendChild(el('div', { class: 'terms', text: s.terms }));
+    var end = L.closingLine(b);
+    if (end && end.kind === 'pay') r.appendChild(el('div', { class: 'pay' }, el('b', { text: end.title }), el('span', { text: end.note })));
+    else if (end) r.appendChild(el('div', { class: 'thanks', text: end.title }));
+    if (b.voided) r.appendChild(el('div', { class: 'stamp', text: 'ຍົກເລີກ' }));
+    return r;
+  }
+  async function setStatus(no, status) {
+    if (state.busy) return; state.busy = true;
+    try {
+      await state.db.doc('bills/' + no).update({ status: status });
+      var b = findBill(no); if (b) b.status = status;
+      renderSheet(); renderHistory();
+    } catch (e) { toast('ບັນທຶກບໍ່ສຳເລັດ ລອງໃໝ່'); } finally { state.busy = false; }
+  }
+  async function voidBill(no, reason) {
+    if (state.busy) return; state.busy = true;
+    try {
+      var b = findBill(no), back = !!(b && state.returnOnVoid && (b.assigned || []).length);
+      if (back) await returnAssigned(b);
+      var patch = { voided: true, voidReason: reason, voidedAt: Date.now() };
+      if (back) patch.codesReturned = true;
+      await state.db.doc('bills/' + no).update(patch);
+      if (b) { b.voided = true; b.voidReason = reason; if (back) b.codesReturned = true; }
+      state.cancelOpen = false; state.returnOnVoid = false; renderSheet(); renderHistory(); renderValues(); toast('ຍົກເລີກບິນ ' + no + ' ແລ້ວ');
+    } catch (e) { toast('ຍົກເລີກບໍ່ສຳເລັດ ລອງໃໝ່'); } finally { state.busy = false; }
+  }
+
+  /* ---------- card codes: stock ---------- */
+  function newBatchId() { return 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  async function fetchStock() {
+    var snap = await state.db.collection('stock').get();
+    if (snap.metadata && snap.metadata.fromCache) { await sleep(900); snap = await state.db.collection('stock').get(); }
+    return snap.docs.map(function (x) { return Object.assign({}, x.data(), { id: x.id }); });
+  }
+  async function writeCodes(out) {
+    var ids = Object.keys(out);
+    for (var i = 0; i < ids.length; i++) {
+      await state.db.doc('stock/' + ids[i]).update({ codes: out[ids[i]] });
+      var b = state.stock.filter(function (x) { return x.id === ids[i]; })[0]; if (b) b.codes = out[ids[i]];
+    }
+  }
+  function shortText(short) {
+    return 'ສະຕັອກບໍ່ພໍ: ' + short.map(function (x) { return L.lineLabel(x) + ' ຕ້ອງການ ' + x.need + ' ເຫຼືອ ' + x.have; }).join(' · ');
+  }
+  async function assignCodes(no) {
+    if (state.busy) return; state.busy = true;
+    try {
+      var bill = findBill(no), fresh = await fetchStock();
+      var plan = L.planAssignment(bill, fresh);
+      if (!plan.ok) { toast(shortText(plan.short)); return; }
+      if (!plan.picks.length) { toast('ບໍ່ມີລາຍການທີ່ຕ້ອງເອົາລະຫັດ'); return; }
+      await writeCodes(L.applyPicks(fresh, plan.picks, bill.no, Date.now()));
+      var assigned = (bill.assigned || []).concat(plan.picks.map(function (p) { return { li: p.li, batch: p.batch, i: p.i }; }));
+      await state.db.doc('bills/' + no).update({ assigned: assigned });
+      bill.assigned = assigned; state.showCodes = false;
+      renderSheet(); renderValues(); if (state.tab === 'stock') renderStock();
+      toast('ເອົາລະຫັດ ' + plan.picks.length + ' ໃບ ຈາກສະຕັອກແລ້ວ');
+    } catch (e) { toast('ເອົາລະຫັດບໍ່ສຳເລັດ ເບິ່ງໃນແຖບສະຕັອກວ່າລະຫັດຖືກຂາຍບິນນີ້ແລ້ວບໍ່ ແລ້ວລອງໃໝ່'); } finally { state.busy = false; }
+  }
+  // Return only codes that still belong to this bill, so a code that was handed out again is never reset.
+  async function returnAssigned(b) {
+    var fresh = await fetchStock();
+    var refs = (b.assigned || []).filter(function (a) {
+      var bt = fresh.filter(function (x) { return x.id === a.batch; })[0], c = bt && bt.codes[a.i];
+      return c && c.s === 1 && c.b === b.no;
+    });
+    if (refs.length) await writeCodes(L.returnCodes(fresh, refs));
+  }
+  async function copyText(text, okMsg) {
+    try { await navigator.clipboard.writeText(text); toast(okMsg); return true; } catch (e) { return false; }
+  }
+  function codesPanel(b) {
+    var assigned = (b.assigned || []);
+    if (!assigned.length && !state.stock.length) return null;
+    var card = el('div', { class: 'card' }, el('h2', { text: 'ລະຫັດບັດ' }));
+    if (b.voided) {
+      if (!assigned.length) return null;
+      card.appendChild(el('p', { class: 'hint', text: b.codesReturned ? 'ຄືນລະຫັດ ' + assigned.length + ' ໃບ ເຂົ້າສະຕັອກແລ້ວ' : 'ລະຫັດ ' + assigned.length + ' ໃບ ຂອງບິນນີ້ບໍ່ໄດ້ຄືນສະຕັອກ' }));
+      return card;
+    }
+    var plan = L.planAssignment(b, state.stock);
+    if (assigned.length) {
+      var per = {};
+      L.assignedCodes(b, state.stock).forEach(function (x) { per[x.label] = (per[x.label] || 0) + 1; });
+      Object.keys(per).forEach(function (k) { card.appendChild(el('div', { class: 'row' }, el('span', { class: 'grow', text: k }), el('b', { text: per[k] + ' ໃບ' }))); });
+      var txt = L.codesText(b, state.stock);
+      if (state.showCodes) card.appendChild(el('textarea', { class: 'codes-box', readonly: true, rows: '6', value: txt, 'aria-label': 'ລະຫັດບັດ ແຕະຄ້າງເພື່ອສຳເນົາ' }));
+      var row = el('div', { class: 'row wrap' });
+      var link = L.waLink(b.customerPhone, txt);
+      if (link) row.appendChild(el('a', { class: 'btn primary grow', href: link, target: '_blank', rel: 'noopener', text: 'ສົ່ງລະຫັດທາງ WhatsApp' }));
+      row.appendChild(el('button', { type: 'button', class: 'btn grow', text: 'ສຳເນົາລະຫັດ', onclick: async function () {
+        if (!(await copyText(txt, 'ສຳເນົາລະຫັດແລ້ວ'))) { state.showCodes = true; renderSheet(); }
+      } }));
+      row.appendChild(el('button', { type: 'button', class: 'btn small', text: state.showCodes ? 'ເຊື່ອງລະຫັດ' : 'ສະແດງລະຫັດ', onclick: function () { state.showCodes = !state.showCodes; renderSheet(); } }));
+      card.appendChild(row);
+      if (b.status === 'waiting') card.appendChild(el('p', { class: 'hint', text: 'ບິນຍັງລໍຖ້າຊຳລະ ກວດວ່າລູກຄ້າຈ່າຍແລ້ວກ່ອນສົ່ງລະຫັດ' }));
+      if (!link) card.appendChild(el('p', { class: 'hint', text: 'ບິນນີ້ບໍ່ມີເບີ WhatsApp ໃຊ້ ສຳເນົາລະຫັດ ແທນ' }));
+    }
+    if (!plan.ok) {
+      card.appendChild(el('p', { class: 'msg', text: shortText(plan.short) }));
+      card.appendChild(el('button', { type: 'button', class: 'btn block', disabled: true, text: 'ເອົາລະຫັດຈາກສະຕັອກ' }));
+    } else if (plan.picks.length) {
+      card.appendChild(el('button', { type: 'button', class: 'btn primary block', text: 'ເອົາລະຫັດຈາກສະຕັອກ (' + plan.picks.length + ' ໃບ)', onclick: function () { assignCodes(b.no); } }));
+    } else if (!assigned.length) {
+      card.appendChild(el('p', { class: 'hint', text: 'ບັດໃນບິນນີ້ຍັງບໍ່ມີໃນສະຕັອກ ສົ່ງລະຫັດດ້ວຍມືຕາມປົກກະຕິ' }));
+    }
+    return card;
+  }
+
+  /* ---------- payment QR ---------- */
+  async function setChannel(no, ch) {
+    if (state.busy) return; state.busy = true;
+    try {
+      await state.db.doc('bills/' + no).update({ channel: ch });
+      var b = findBill(no); if (b) b.channel = ch;
+      renderSheet(); renderHistory();
+    } catch (e) { toast('ບັນທຶກບໍ່ສຳເລັດ ລອງໃໝ່'); renderSheet(); } finally { state.busy = false; }
+  }
+  function channelPanel(b) {
+    var card = el('div', { class: 'card' }, el('h2', { text: 'ລູກຄ້າມາຈາກ' }));
+    if (b.voided) { card.appendChild(el('p', { class: 'hint', text: L.CHANNEL_LABEL[L.channelOf(b)] })); return card; }
+    var box = el('div', { class: 'seg sm', role: 'group', 'aria-label': 'ລູກຄ້າມາຈາກ' });
+    seg(box, channelOptions(), L.channelOf(b), function (id) { setChannel(b.no, id); });
+    card.appendChild(box);
+    return card;
+  }
+  function qrFor(b) { return !b.voided && b.status === 'waiting' && !b.qrOff ? L.qrForCurrency(state.qrs, L.curOf(b), b.qrId) : null; }
+  async function setQr(no, patch) {
+    if (state.busy) return; state.busy = true;
+    try {
+      await state.db.doc('bills/' + no).update(patch);
+      var b = findBill(no); if (b) Object.assign(b, patch);
+      renderSheet();
+    } catch (e) { toast('ບັນທຶກບໍ່ສຳເລັດ ລອງໃໝ່'); renderSheet(); } finally { state.busy = false; }
+  }
+  function qrPanel(b) {
+    if (b.voided || b.status !== 'waiting') return null;
+    var cur = L.curOf(b), list = state.qrs.filter(function (q) { return q.currency === cur; })
+      .sort(function (x, y) { return (x.addedAt || 0) - (y.addedAt || 0); });
+    var card = el('div', { class: 'card' }, el('h2', { text: 'QR ຊຳລະເທິງຮູບບິນ' }));
+    if (!list.length) {
+      card.appendChild(el('p', { class: 'hint', text: 'ຍັງບໍ່ມີ QR ເງິນ' + L.CURRENCY_LABEL[cur] + ' ເພີ່ມໄດ້ທີ່ ຕັ້ງຄ່າ → QR ຊຳລະເງິນ' }));
+      return card;
+    }
+    var chosen = L.qrForCurrency(state.qrs, cur, b.qrId);
+    var row = el('div', { class: 'qr-row' },
+      el('img', { class: 'qr-thumb px', src: chosen.img, alt: chosen.label }),
+      el('div', { class: 'grow' },
+        el('label', { class: 'check' }, el('input', { type: 'checkbox', checked: !b.qrOff, onchange: function (e) { setQr(b.no, { qrOff: !e.target.checked }); } }), 'ໃສ່ QR ເທິງຮູບບິນ'),
+        list.length > 1 ? el('select', { 'aria-label': 'ເລືອກ QR', onchange: function (e) { setQr(b.no, { qrId: e.target.value }); } },
+          list.map(function (q) { return el('option', { value: q.id, text: q.label, selected: q.id === chosen.id }); })) : el('span', { class: 'hint', text: chosen.label })));
+    card.appendChild(row);
+    return card;
+  }
+  function readFile(file) {
+    return new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { res(fr.result); }; fr.onerror = function () { rej(fr.error); }; fr.readAsDataURL(file); });
+  }
+  function loadImg(src) {
+    return new Promise(function (res, rej) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { rej(new Error('img')); }; im.src = src; });
+  }
+  function laoErr(t) { var e = new Error(t); e.lao = t; return e; }
+
+  async function copyBill(b) {
+    var text = L.billText(b, shop());
+    try { await navigator.clipboard.writeText(text); toast('ສຳເນົາຂໍ້ຄວາມບິນແລ້ວ'); }
+    catch (e) { state.copyText = text; renderSheet(); var t = $('#copy-box'); if (t) { t.focus(); t.select(); } }
+  }
+  async function saveImage(b) {
+    try {
+      try { await document.fonts.load('600 28px "Noto Sans Lao"', 'ກຂຄ'); } catch (e) {}
+      var opts = {}, qr = qrFor(b);
+      if (window.SHOP_LOGO) { try { opts.logo = await loadImg(window.SHOP_LOGO); } catch (e) {} }
+      if (qr) { try { opts.qr = { el: await loadImg(qr.img), label: qr.label }; } catch (e) {} }
+      var canvas = drawBill(b, shop(), opts);
+      var blob = await new Promise(function (res) { canvas.toBlob(res, 'image/png'); });
+      if (!blob) throw new Error('blob');
+      await state.dl.save({ filename: b.no + '.png', data: blob });
+      toast('ບັນທຶກຮູບບິນແລ້ວ');
+    } catch (e) { if (!(e && e.code === 'declined')) toast('ບັນທຶກຮູບບໍ່ໄດ້ ລອງໃໝ່'); }
+  }
+  function renderSheet() {
+    var k = state.sheetKind;
+    if (!k) { $('#overlay').hidden = true; $('#sheet').replaceChildren(); return; }
+    if (k === 'stockadd') { $('#overlay').hidden = false; return; } // built once when opened, so data changes never wipe what is being typed
+    if (k === 'stock') { buildStockDetail(); return; }
+    buildBillSheet();
+  }
+  function buildBillSheet() {
+    var ov = $('#overlay'), sheet = $('#sheet');
+    var b = state.sheetNo && findBill(state.sheetNo);
+    if (!b) { ov.hidden = true; sheet.replaceChildren(); return; }
+    ov.hidden = false; sheet.replaceChildren();
+    sheet.appendChild(el('div', { class: 'bar-top' }, el('b', { text: b.no }),
+      el('button', { type: 'button', class: 'btn small', text: 'ປິດ', onclick: closeSheet })));
+    sheet.appendChild(receipt(b));
+    var link = L.waLink(b.customerPhone, L.billText(b, shop()));
+    var acts = el('div', { class: 'row wrap' });
+    if (link) acts.appendChild(el('a', { class: 'btn primary grow', href: link, target: '_blank', rel: 'noopener', text: 'ສົ່ງ WhatsApp' }));
+    acts.appendChild(el('button', { type: 'button', class: 'btn grow', text: 'ສຳເນົາຂໍ້ຄວາມ', onclick: function () { copyBill(b); } }));
+    if (state.dl) acts.appendChild(el('button', { type: 'button', class: 'btn grow', text: 'ບັນທຶກເປັນຮູບ', onclick: function () { saveImage(b); } }));
+    sheet.appendChild(acts);
+    if (!link) sheet.appendChild(el('p', { class: 'hint', text: 'ບິນນີ້ບໍ່ມີເບີ WhatsApp ຈຶ່ງສົ່ງຜ່ານປຸ່ມບໍ່ໄດ້ ໃຊ້ ສຳເນົາຂໍ້ຄວາມ ແທນ' }));
+    if (state.copyText) sheet.appendChild(el('textarea', { id: 'copy-box', readonly: true, rows: '8', value: state.copyText, 'aria-label': 'ຂໍ້ຄວາມບິນ ແຕະຄ້າງເພື່ອສຳເນົາ' }));
+    if (b.voided) {
+      sheet.appendChild(el('p', { class: 'hint', text: 'ບິນນີ້ຖືກຍົກເລີກແລ້ວ' + (b.voidReason ? ' · ເຫດຜົນ: ' + b.voidReason : '') }));
+      sheet.appendChild(channelPanel(b));
+      var cpv = codesPanel(b); if (cpv) sheet.appendChild(cpv);
+      return;
+    }
+    sheet.appendChild(channelPanel(b));
+    var qp = qrPanel(b); if (qp) sheet.appendChild(qp);
+    var next = { waiting: 'paid', paid: 'sent' }[b.status], prev = { paid: 'waiting', sent: 'paid' }[b.status];
+    var st = el('div', { class: 'row wrap' });
+    if (next) st.appendChild(el('button', { type: 'button', class: 'btn grow', text: next === 'paid' ? 'ຢືນຢັນຊຳລະແລ້ວ' : 'ບັນທຶກວ່າສົ່ງລະຫັດແລ້ວ', onclick: function () { setStatus(b.no, next); } }));
+    if (prev) st.appendChild(el('button', { type: 'button', class: 'btn small', text: 'ກັບໄປ ' + L.STATUS_LABEL[prev], onclick: function () { setStatus(b.no, prev); } }));
+    sheet.appendChild(st);
+    var cp = codesPanel(b); if (cp) sheet.appendChild(cp);
+    if (!state.cancelOpen) {
+      sheet.appendChild(el('button', { type: 'button', class: 'btn danger', text: 'ຍົກເລີກບິນນີ້', onclick: function () { state.cancelOpen = true; renderSheet(); } }));
+    } else {
+      var why = el('input', { type: 'text', placeholder: 'ເຫດຜົນ (ບໍ່ໃສ່ກໍໄດ້)', 'aria-label': 'ເຫດຜົນທີ່ຍົກເລີກ' });
+      var back = (b.assigned || []).length ? el('label', { class: 'check' },
+        el('input', { type: 'checkbox', checked: state.returnOnVoid, onchange: function (e) { state.returnOnVoid = e.target.checked; } }),
+        'ຄືນລະຫັດເຂົ້າສະຕັອກ (ຕິກສະເພາະເມື່ອຍັງບໍ່ໄດ້ສົ່ງລະຫັດໃຫ້ລູກຄ້າ)') : null;
+      sheet.appendChild(el('div', { class: 'card' },
+        el('p', { class: 'hint', text: 'ຍົກເລີກແລ້ວ ບິນຍັງຢູ່ໃນປະຫວັດ ແຕ່ບໍ່ນັບເຂົ້າຍອດຂາຍ ແລະ ກັບຄືນບໍ່ໄດ້' }), why, back,
+        el('div', { class: 'row' },
+          el('button', { type: 'button', class: 'btn danger grow', text: 'ຢືນຢັນຍົກເລີກ', onclick: function () { voidBill(b.no, why.value.trim()); } }),
+          el('button', { type: 'button', class: 'btn', text: 'ບໍ່', onclick: function () { state.cancelOpen = false; renderSheet(); } }))));
+    }
+  }
+
+  /* ---------- picture bill ---------- */
+  function drawBill(b, s, opts) {
+    opts = opts || {};
+    var cur = L.curOf(b), money = function (n) { return L.formatMoney(n, cur); };
+    // Till-receipt look: a narrow paper strip with torn top and bottom edges on a light ground,
+    // dashed rules and label / value rows. The bill number is in the right corner; the payment QR and the small logo are in the middle of the footer.
+    var W = 800, M = 40, X1 = M + 40, X2 = W - M - 40, IW = X2 - X1, EDGE = 20, ZZ = 10, STEP = 20;
+    var COL = { ink: '#141C2B', muted: '#586174', line: '#B8C0CE', accent: '#1D4ED8', danger: '#B3261E', ground: '#E3E7EE', paper: '#FFFFFF' };
+    var FAM = '"Noto Sans Lao","Noto Sans Lao UI",system-ui,sans-serif';
+    var F = function (w, px) { return w + ' ' + px + 'px ' + FAM; };
+    var COMB = /[ັິ-ູົຼ່-ໍ]/, PREFIX = /[ເ-ໄ]/;
+    var c = document.createElement('canvas'); c.width = W; c.height = 10;
+    var ctx = c.getContext('2d');
+    function wrap(text, font, maxW) {
+      ctx.font = font;
+      var chars = Array.from(String(text)), out = [], cur = '';
+      chars.forEach(function (ch) {
+        if (ch === '\n') { out.push(cur); cur = ''; return; }
+        if (ctx.measureText(cur + ch).width > maxW && cur) {
+          var sp = cur.lastIndexOf(' '); // Lao has no spaces between words, so a space is a safe place to break; otherwise break between characters
+          if (sp > 0) { out.push(cur.slice(0, sp)); cur = cur.slice(sp + 1) + ch; }
+          else if (!COMB.test(ch) && !PREFIX.test(cur.slice(-1))) { out.push(cur); cur = ch === ' ' ? '' : ch; }
+          else cur += ch;
+        } else cur += ch;
+      });
+      if (cur || !out.length) out.push(cur);
+      return out;
+    }
+    function paper(H) {
+      var n = (W - 2 * M) / STEP, i;
+      ctx.fillStyle = COL.ground; ctx.fillRect(0, 0, W, H);
+      ctx.save(); ctx.shadowColor = 'rgba(20,28,43,0.18)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 3; ctx.fillStyle = COL.paper;
+      ctx.beginPath(); ctx.moveTo(M, EDGE + ZZ);
+      for (i = 0; i < n; i++) { ctx.lineTo(M + i * STEP + STEP / 2, EDGE); ctx.lineTo(M + (i + 1) * STEP, EDGE + ZZ); }
+      ctx.lineTo(W - M, H - EDGE - ZZ);
+      for (i = n - 1; i >= 0; i--) { ctx.lineTo(M + i * STEP + STEP / 2, H - EDGE); ctx.lineTo(M + i * STEP, H - EDGE - ZZ); }
+      ctx.closePath(); ctx.fill(); ctx.restore();
+    }
+    function paint(H) {
+      var draw = H > 0, y = 0;
+      var txt = function (t, x, font, color, align) { if (draw) { ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align || 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillText(t, x, y); } };
+      var rule = function (xe) {
+        if (!draw) return;
+        ctx.strokeStyle = COL.line; ctx.lineWidth = 2; ctx.setLineDash([10, 8]);
+        ctx.beginPath(); ctx.moveTo(X1, y); ctx.lineTo(xe || X2, y); ctx.stroke(); ctx.setLineDash([]);
+      };
+      // label on the left, value on the right (a long value wraps and stays right-aligned)
+      var kv = function (k, v, color, xr) {
+        xr = xr || X2;
+        var lines = wrap(v, F(600, 28), xr - X1 - 170);
+        y += 46; txt(k, X1, F(400, 26), COL.muted);
+        lines.forEach(function (ln, i) { if (i) y += 40; txt(ln, xr, F(600, 28), color || COL.ink, 'right'); });
+      };
+      if (draw) paper(H);
+      // Header: just the bill number, in the right corner. The small logo goes at the bottom of the receipt.
+      var top = EDGE + ZZ + 30, hh = 90;
+      y = top + 26; txt('ໃບບິນ', X2, F(400, 26), COL.muted, 'right');
+      y = top + 72; txt(b.no, X2, F(700, 44), COL.ink, 'right');
+      y = top + hh + 20; rule();
+      var who = [b.customerName, L.displayPhone(b.customerPhone)].filter(Boolean).join(' · ');
+      kv('ວັນທີ', L.formatDateTime(b.createdAt)); if (b.orderNo) kv('ອໍເດີ', b.orderNo); kv('ລູກຄ້າ', who || '-');
+      y += 28; rule();
+      y += 40; txt('ລາຍການ', X1, F(400, 24), COL.muted); txt('ຈຳນວນເງິນ', X2, F(400, 24), COL.muted, 'right');
+      y += 6;
+      L.validLines(b.lines).forEach(function (l) {
+        var lab = wrap(L.lineLabel(l), F(600, 30), IW - 250);
+        y += 50; txt(money(l.qty * l.price), X2, F(600, 30), COL.ink, 'right');
+        lab.forEach(function (ln, i) { if (i) y += 42; txt(ln, X1, F(600, 30), COL.ink); });
+        y += 38; txt(l.qty + ' × ' + money(l.price), X1, F(400, 25), COL.muted);
+        y += 8;
+      });
+      y += 16; rule();
+      y += 66; txt('ລວມ', X1, F(700, 36), COL.ink); txt(money(L.billTotal(b.lines)), X2, F(700, 44), COL.accent, 'right');
+      y += 28; rule();
+      // Footer, all centred: status, terms, then the boxed pay-first note (waiting) or thanks, the payment QR in the middle, the shop's WhatsApp.
+      var qr = opts.qr;
+      kv('ສະຖານະ', b.voided ? 'ຍົກເລີກ' : (L.STATUS_LABEL[b.status] || ''), b.voided ? COL.danger : COL.ink);
+      y += 24; rule();
+      if (s.terms) wrap(s.terms, F(400, 24), IW).forEach(function (ln) { y += 38; txt(ln, W / 2, F(400, 24), COL.muted, 'center'); });
+      var end = L.closingLine(b);
+      if (end && end.kind === 'pay') {
+        // waiting for payment: no thanks, a boxed reminder to pay first
+        var pl = wrap(end.note, F(400, 24), IW - 28), ph = 28 + 44 + pl.length * 34 + 12;
+        y += 40;
+        if (draw) { ctx.strokeStyle = COL.ink; ctx.lineWidth = 3; ctx.setLineDash([]); ctx.strokeRect(X1, y, IW, ph); }
+        y += 46; txt(end.title, W / 2, F(700, 28), COL.ink, 'center');
+        pl.forEach(function (ln) { y += 34; txt(ln, W / 2, F(400, 24), COL.ink, 'center'); });
+        y += 28;
+      } else if (end) { y += 52; txt(end.title, W / 2, F(700, 28), COL.ink, 'center'); }
+      if (qr) {
+        var im = qr.el, iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height, k = Math.max(iw, ih) > 320 ? 260 / Math.max(iw, ih) : 1; // a QR made here is drawn pixel for pixel; only an oversized old upload is shrunk
+        var dw = Math.round(iw * k), dh = Math.round(ih * k), qx = Math.round((W - dw) / 2);
+        y += 60; txt('ສະແກນເພື່ອຊຳລະ', W / 2, F(700, 24), COL.accent, 'center');
+        var qt = y + 16;
+        if (draw) {
+          ctx.fillStyle = '#FFFFFF'; ctx.fillRect(qx, qt, dw, dh);
+          ctx.strokeStyle = COL.line; ctx.lineWidth = 2; ctx.setLineDash([]); ctx.strokeRect(qx, qt, dw, dh);
+          ctx.imageSmoothingEnabled = dw < iw; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(im, qx, qt, dw, dh);
+        }
+        y = qt + dh;
+      }
+      if (opts.logo) { // the shop logo in solid black, small and centred: right under the QR (in place of its name), or above the WhatsApp line
+        var lg = opts.logo, lgw = lg.naturalWidth || lg.width, lgh = lg.naturalHeight || lg.height, LW = 132, LH = Math.round(LW * lgh / lgw);
+        y += qr ? 24 : 36;
+        if (draw) { ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(lg, Math.round((W - LW) / 2), y, LW, LH); }
+        y += LH;
+      }
+      y += 40 + EDGE + ZZ;
+      if (draw && b.voided) {
+        ctx.save(); ctx.translate(W / 2, H / 2); ctx.rotate(-0.32);
+        ctx.font = F(700, 130); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.globalAlpha = 0.55; ctx.fillStyle = COL.danger; ctx.fillText('ຍົກເລີກ', 0, 0); ctx.restore();
+      }
+      return y;
+    }
+    var h = paint(0);
+    c.height = h; ctx = c.getContext('2d');
+    paint(h);
+    return c;
+  }
+
+
+  function bounds(kind) {
+    var local = Date.now() + OFF;
+    if (kind === 'today') { var st = Math.floor(local / DAY) * DAY - OFF; return [st, st + DAY]; }
+    var d = new Date(local), y = d.getUTCFullYear(), m = d.getUTCMonth();
+    return [Date.UTC(y, m, 1) - OFF, Date.UTC(y, m + 1, 1) - OFF];
+  }
+  function renderSummary() {
+    var root = $('#s-summary'); root.replaceChildren();
+    var b = bounds(state.sumRange), s = L.summarize(state.bills, b[0], b[1]);
+    var seg1 = el('div', { class: 'seg', style: 'margin-bottom:12px' },
+      el('button', { type: 'button', class: state.sumRange === 'today' ? 'on' : '', text: 'ມື້ນີ້', onclick: function () { state.sumRange = 'today'; renderSummary(); } }),
+      el('button', { type: 'button', class: state.sumRange === 'month' ? 'on' : '', text: 'ເດືອນນີ້', onclick: function () { state.sumRange = 'month'; renderSummary(); } }));
+    root.appendChild(seg1);
+    var cs = s.byCurrency, hasThb = !!(cs.THB.paid || cs.THB.pending);
+    var tile = function (k, v, main) { return el('div', { class: 'tile' + (main ? ' main' : '') }, el('div', { class: 'k', text: k }), el('div', { class: 'v', text: v })); };
+    var tiles = el('div', { class: 'tiles' },
+      tile((hasThb ? 'ຍອດຂາຍເງິນກີບ' : 'ຍອດຂາຍ') + ' (ຊຳລະແລ້ວ ແລະ ສົ່ງລະຫັດແລ້ວ)', L.formatMoney(cs.LAK.paid, 'LAK'), true),
+      tile(hasThb ? 'ລໍຖ້າຊຳລະ (ກີບ)' : 'ລໍຖ້າຊຳລະ', L.formatMoney(cs.LAK.pending, 'LAK')),
+      tile('ຈຳນວນບິນ', String(s.count)));
+    if (hasThb) {
+      tiles.appendChild(tile('ຍອດຂາຍເງິນບາດ (ຊຳລະແລ້ວ ແລະ ສົ່ງລະຫັດແລ້ວ)', L.formatMoney(cs.THB.paid, 'THB'), true));
+      tiles.appendChild(tile('ລໍຖ້າຊຳລະ (ບາດ)', L.formatMoney(cs.THB.pending, 'THB')));
+    }
+    tiles.appendChild(tile('ບິນທີ່ຍົກເລີກ', String(s.voided)));
+    root.appendChild(tiles);
+    var names = Object.keys(s.byCard).sort(function (a, c) { return s.byCard[c].qty - s.byCard[a].qty; });
+    var card = el('div', { class: 'card', style: 'margin-top:12px' }, el('h2', { text: 'ແຍກຕາມຊະນິດບັດ (ຕາມຈຳນວນໃບ)' }));
+    if (!names.length) card.appendChild(el('p', { class: 'hint', text: 'ຍັງບໍ່ມີຍອດຂາຍໃນຊ່ວງນີ້' }));
+    var max = names.length ? s.byCard[names[0]].qty : 1;
+    names.forEach(function (n) {
+      var r = s.byCard[n];
+      var money = ['LAK', 'THB'].filter(function (c) { return r.totals[c]; }).map(function (c) { return L.formatMoney(r.totals[c], c); }).join(' + ');
+      card.appendChild(el('div', { class: 'bar-row' },
+        el('div', { class: 't' }, el('span', { text: n + ' · ' + r.qty + ' ໃບ' }), el('b', { text: money })),
+        el('div', { class: 'bar' }, el('i', { style: 'width:' + Math.max(3, Math.round(r.qty / max * 100)) + '%' }))));
+    });
+    root.appendChild(card);
+    var ch = L.channelSummary(state.bills, b[0], b[1]), ck = Object.keys(ch).sort(function (x, y) { return ch[y].count - ch[x].count; });
+    if (ck.length) {
+      var cc = el('div', { class: 'card' }, el('h2', { text: 'ແຍກຕາມຊ່ອງທາງລູກຄ້າ (ບິນທີ່ຂາຍແລ້ວ)' }));
+      var cmax = ch[ck[0]].count;
+      ck.forEach(function (k) {
+        var r = ch[k], money = ['LAK', 'THB'].filter(function (c) { return r.totals[c]; }).map(function (c) { return L.formatMoney(r.totals[c], c); }).join(' + ');
+        cc.appendChild(el('div', { class: 'bar-row' },
+          el('div', { class: 't' }, el('span', { text: L.CHANNEL_LABEL[k] + ' · ' + r.count + ' ບິນ' }), el('b', { text: money })),
+          el('div', { class: 'bar' }, el('i', { style: 'width:' + Math.max(3, Math.round(r.count / cmax * 100)) + '%' }))));
+      });
+      root.appendChild(cc);
+    }
+  }
+
+  /* ---------- stock screen ---------- */
+  function renderStock() {
+    var root = $('#s-stock'); root.replaceChildren();
+    var low = shop().lowStock;
+    root.appendChild(el('div', { class: 'card' },
+      el('button', { type: 'button', class: 'btn primary block', text: '+ ເພີ່ມລະຫັດເຂົ້າສະຕັອກ', onclick: openStockAdd }),
+      el('p', { class: 'hint', text: 'ລະຫັດເກັບໄວ້ໃນບັນຊີຂອງເຈົ້າ ບໍ່ປາກົດເທິງບິນ ແລະ ຮູບບິນ. ຖ້າແບ່ງປັນໜ້ານີ້ໃຫ້ຜູ້ແກ້ໄຂ ເຂົາຈະເຫັນລະຫັດໄດ້' })));
+    var sum = L.stockSummary(state.stock);
+    if (!sum.length) { root.appendChild(el('p', { class: 'hint', text: 'ຍັງບໍ່ມີລະຫັດໃນສະຕັອກ ກົດ ເພີ່ມລະຫັດ ແລ້ວວາງລະຫັດໄດ້ເທື່ອລະຫຼາຍໆອັນ' })); return; }
+    sum.forEach(function (r) {
+      var isLow = L.isLow(r.available, low);
+      root.appendChild(el('button', { type: 'button', class: 'stk' + (isLow ? ' low' : ''), onclick: function () { openStockDetail(r.card, r.value); } },
+        el('span', { class: 'grow' }, el('span', { class: 'n', text: (r.card + ' ' + r.value).trim() }), el('br'),
+          el('span', { class: 'c', text: 'ຂາຍແລ້ວ ' + r.sold + (r.removed ? ' · ລຶບແລ້ວ ' + r.removed : '') })),
+        el('span', { class: 'av' }, el('b', { text: String(r.available) }),
+          isLow ? el('span', { class: 'st ' + (r.available ? 'st-waiting' : 'st-void'), text: r.available ? 'ໃກ້ໝົດ' : 'ໝົດ' }) : el('span', { class: 'c', text: 'ເຫຼືອ' }))));
+    });
+  }
+  function openStockAdd() { state.sheetKind = 'stockadd'; state.sheetNo = null; buildStockAdd(); $('#overlay').hidden = false; }
+  function buildStockAdd() {
+    var sheet = $('#sheet'), sf = state.stockForm, s = shop();
+    sheet.replaceChildren();
+    sheet.appendChild(el('div', { class: 'bar-top' }, el('b', { text: 'ເພີ່ມລະຫັດ' }), el('button', { type: 'button', class: 'btn small', text: 'ປິດ', onclick: closeSheet })));
+    var card = s.cards.filter(function (c) { return c.name === sf.card; })[0];
+    var vals = card ? (s.groups[card.group] || []).filter(function (v) { return String(v.value).trim(); }) : [];
+    var count = el('p', { class: 'hint', id: 'sa-count' });
+    var upd = function () {
+      var codes = L.parseCodes(sf.text), fresh = L.uniqueNew(state.stock, codes);
+      count.textContent = codes.length ? 'ລະຫັດໃໝ່ ' + fresh.length + ' · ຊ້ຳ (ຈະຂ້າມ) ' + (codes.length - fresh.length) : '';
+    };
+    sheet.appendChild(el('div', { class: 'card' }, el('h2', { text: '1 · ປະເພດບັດ' }),
+      el('div', { class: 'chips' }, s.cards.map(function (c) {
+        return el('button', { type: 'button', class: 'chip' + (c.name === sf.card ? ' on' : ''), text: c.name, onclick: function () { sf.card = c.name; sf.value = ''; buildStockAdd(); } });
+      }))));
+    sheet.appendChild(el('div', { class: 'card' }, el('h2', { text: '2 · ມູນຄ່າ' }),
+      vals.length ? el('div', { class: 'chips' }, vals.map(function (v) {
+        return el('button', { type: 'button', class: 'chip' + (v.value === sf.value ? ' on' : ''), text: v.value, onclick: function () { sf.value = v.value; buildStockAdd(); } });
+      })) : null,
+      el('input', { type: 'text', value: sf.value, placeholder: 'ມູນຄ່າ ເຊັ່ນ $10', 'aria-label': 'ມູນຄ່າບັດ', oninput: function (e) { sf.value = e.target.value; } })));
+    sheet.appendChild(el('div', { class: 'card' }, el('h2', { text: '3 · ລະຫັດ (ແຖວລະ 1 ລະຫັດ)' }),
+      el('textarea', { class: 'codes-box', rows: '6', value: sf.text, placeholder: 'ວາງລະຫັດຢູ່ນີ້', 'aria-label': 'ລະຫັດບັດ', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false',
+        oninput: function (e) { sf.text = e.target.value; upd(); } }),
+      count));
+    sheet.appendChild(el('p', { class: 'msg', id: 'sa-msg', role: 'alert' }));
+    sheet.appendChild(el('button', { type: 'button', class: 'btn primary block', id: 'sa-go', text: 'ເພີ່ມເຂົ້າສະຕັອກ', onclick: addStock }));
+    upd();
+  }
+  async function addStock() {
+    if (state.busy) return;
+    var sf = state.stockForm, msg = $('#sa-msg'), go = $('#sa-go');
+    var card = sf.card.trim(), value = sf.value.trim(), codes = L.parseCodes(sf.text);
+    if (!state.db) { msg.textContent = 'ບັນທຶກບໍ່ໄດ້ ເພາະຍັງເຊື່ອມຕໍ່ບ່ອນເກັບຂໍ້ມູນບໍ່ໄດ້'; return; }
+    if (!card) { msg.textContent = 'ເລືອກປະເພດບັດກ່ອນ'; return; }
+    if (!value) { msg.textContent = 'ໃສ່ມູນຄ່າບັດ ເຊັ່ນ $10'; return; }
+    if (!codes.length) { msg.textContent = 'ວາງລະຫັດກ່ອນ'; return; }
+    if (codes.some(function (c) { return c.length > 120; })) { msg.textContent = 'ມີລະຫັດຍາວຜິດປົກກະຕິ ກວດວ່າແຕ່ລະແຖວເປັນລະຫັດດຽວ'; return; }
+    state.busy = true; go.disabled = true; msg.textContent = '';
+    try {
+      var fresh = await fetchStock();
+      var news = L.uniqueNew(fresh, codes), dup = codes.length - news.length;
+      if (!news.length) { msg.textContent = 'ລະຫັດທັງໝົດມີໃນສະຕັອກແລ້ວ (ຊ້ຳ ' + dup + ')'; return; }
+      var batches = L.splitBatches(card, value, news, Date.now(), newBatchId);
+      for (var i = 0; i < batches.length; i++) {
+        var b = batches[i];
+        await state.db.doc('stock/' + b.id).set({ card: b.card, value: b.value, addedAt: b.addedAt, codes: b.codes });
+        if (!state.stock.some(function (x) { return x.id === b.id; })) state.stock.push(b);
+      }
+      sf.text = '';
+      closeSheet(); renderStock(); renderValues();
+      toast('ເພີ່ມ ' + news.length + ' ລະຫັດ' + (dup ? ' (ຂ້າມຊ້ຳ ' + dup + ')' : ''));
+    } catch (e) {
+      msg.textContent = 'ບັນທຶກບໍ່ສຳເລັດ ກົດເພີ່ມອີກຄັ້ງໄດ້ ລະບົບຈະຂ້າມລະຫັດທີ່ເພີ່ມແລ້ວ' + (e && e.code ? ' (' + e.code + ')' : '');
+    } finally { state.busy = false; var g = $('#sa-go'); if (g) g.disabled = false; }
+  }
+  function openStockDetail(card, value) {
+    state.sheetKind = 'stock'; state.sheetNo = null; state.stockKey = { card: card, value: value };
+    state.stockFilter = 0; state.stockShown = 100; state.revealed = {}; buildStockDetail();
+  }
+  function buildStockDetail() {
+    var ov = $('#overlay'), sheet = $('#sheet'), k = state.stockKey;
+    ov.hidden = false; sheet.replaceChildren();
+    var batches = state.stock.filter(function (b) { return b.card === k.card && b.value === k.value; })
+      .sort(function (a, c) { return (a.addedAt - c.addedAt) || String(a.id).localeCompare(String(c.id)); });
+    var rows = [], n = [0, 0, 0];
+    batches.forEach(function (b) { b.codes.forEach(function (c, i) { rows.push({ batch: b.id, i: i, c: c }); n[c.s] = (n[c.s] || 0) + 1; }); });
+    sheet.appendChild(el('div', { class: 'bar-top' }, el('b', { text: (k.card + ' ' + k.value).trim() }), el('button', { type: 'button', class: 'btn small', text: 'ປິດ', onclick: closeSheet })));
+    var seg2 = el('div', { class: 'seg' });
+    [['ເຫຼືອ', 0], ['ຂາຍແລ້ວ', 1], ['ລຶບແລ້ວ', 2]].forEach(function (t) {
+      seg2.appendChild(el('button', { type: 'button', class: state.stockFilter === t[1] ? 'on' : '', text: t[0] + ' ' + (n[t[1]] || 0),
+        onclick: function () { state.stockFilter = t[1]; state.stockShown = 100; buildStockDetail(); } }));
+    });
+    sheet.appendChild(seg2);
+    var list = rows.filter(function (r) { return r.c.s === state.stockFilter; });
+    if (state.stockFilter === 1) list.sort(function (a, c) { return c.c.t - a.c.t; });
+    var card = el('div', { class: 'card' });
+    if (!list.length) card.appendChild(el('p', { class: 'hint', text: 'ບໍ່ມີລະຫັດໃນໝວດນີ້' }));
+    list.slice(0, state.stockShown).forEach(function (r) {
+      var key = r.batch + ':' + r.i, shown = !!state.revealed[key], s = r.c.s;
+      card.appendChild(el('div', { class: 'code-row' },
+        el('span', { class: 'cd' }, el('code', { text: shown ? r.c.c : L.maskCode(r.c.c) }),
+          s === 1 ? el('small', { text: 'ບິນ ' + r.c.b + ' · ' + L.formatDateTime(r.c.t) }) : null),
+        el('button', { type: 'button', class: 'btn small', text: shown ? 'ເຊື່ອງ' : 'ເບິ່ງ', onclick: function () { state.revealed[key] = !shown; buildStockDetail(); } }),
+        s === 0 ? el('button', { type: 'button', class: 'btn small danger', text: 'ລຶບ', onclick: function () { editCode(r, 'remove'); } }) : null,
+        s === 2 ? el('button', { type: 'button', class: 'btn small', text: 'ກູ້ຄືນ', onclick: function () { editCode(r, 'restore'); } }) : null));
+    });
+    if (list.length > state.stockShown) card.appendChild(el('button', { type: 'button', class: 'btn block', text: 'ສະແດງເພີ່ມ', onclick: function () { state.stockShown += 100; buildStockDetail(); } }));
+    sheet.appendChild(card);
+    sheet.appendChild(el('p', { class: 'hint', text: 'ລຶບ ໃຊ້ກັບລະຫັດທີ່ເສຍ ຫຼື ໃຊ້ບໍ່ໄດ້ ລະຫັດທີ່ຂາຍແລ້ວຈະບໍ່ຖືກລຶບ' }));
+  }
+  async function editCode(r, mode) {
+    if (state.busy) return; state.busy = true;
+    try {
+      var fresh = await fetchStock();
+      var ref = [{ batch: r.batch, i: r.i }];
+      await writeCodes(mode === 'remove' ? L.removeCodes(fresh, ref) : L.returnCodes(fresh, ref));
+      buildStockDetail(); renderStock(); renderValues();
+    } catch (e) { toast('ບັນທຶກບໍ່ສຳເລັດ ລອງໃໝ່'); } finally { state.busy = false; }
+  }
+
+  /* ---------- payment QR codes: made from text, optional shop logo in the middle ---------- */
+  var qrTok = 0;
+  function qrCard() { var c = el('div', { class: 'card', id: 'qr-card' }); fillQrCard(c); return c; }
+  function refreshQrCard() { var c = $('#qr-card'); if (c) { c.replaceChildren(); fillQrCard(c); } }
+  function paintQrPreview() {
+    var qf = state.qrForm, im = $('#qr-prev'), m = $('#qr-msg');
+    if (im) { if (qf.img) { im.setAttribute('src', qf.img); im.hidden = false; } else { im.removeAttribute('src'); im.hidden = true; } }
+    if (m) m.textContent = qf.msg || '';
+  }
+  // Draws the QR at a whole number of pixels per module, so the picture can place it without resizing and it stays sharp.
+  async function buildQrImage(text, withLogo) {
+    var Q = window.qrcode;
+    if (!Q) throw laoErr('ຕົວສ້າງ QR ຍັງໂຫຼດບໍ່ສຳເລັດ ລອງໂຫຼດໜ້ານີ້ໃໝ່');
+    if (Q.stringToBytesFuncs && Q.stringToBytesFuncs['UTF-8']) Q.stringToBytes = Q.stringToBytesFuncs['UTF-8'];
+    var qr = Q(0, withLogo ? 'H' : 'M');
+    try { qr.addData(text); qr.make(); }
+    catch (e) { throw laoErr(withLogo ? 'ຂໍ້ຄວາມຍາວເກີນໄປສຳລັບ QR ທີ່ມີໂລໂກ້ ລອງຕັດຂໍ້ຄວາມ ຫຼື ເອົາໂລໂກ້ອອກ' : 'ຂໍ້ຄວາມຍາວເກີນໄປ ສ້າງ QR ບໍ່ໄດ້'); }
+    var n = qr.getModuleCount(), quiet = 2, total = n + 2 * quiet, cell = Math.max(3, Math.floor(280 / total)), S = total * cell;
+    var c = document.createElement('canvas'); c.width = S; c.height = S;
+    var x = c.getContext('2d'); x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, S, S); x.fillStyle = '#000000';
+    for (var r = 0; r < n; r++) for (var k = 0; k < n; k++) if (qr.isDark(r, k)) x.fillRect((k + quiet) * cell, (r + quiet) * cell, cell, cell);
+    if (withLogo) {
+      var lg = await loadImg(state.logo), lp = Math.round(S * 0.2), pad = cell * 2, lx = Math.round((S - lp) / 2);
+      x.fillStyle = '#FFFFFF'; x.fillRect(lx - pad, lx - pad, lp + 2 * pad, lp + 2 * pad);
+      var lw = lg.naturalWidth || lg.width, lh = lg.naturalHeight || lg.height, f = Math.min(lp / lw, lp / lh);
+      x.drawImage(lg, Math.round(lx + (lp - lw * f) / 2), Math.round(lx + (lp - lh * f) / 2), Math.round(lw * f), Math.round(lh * f));
+    }
+    return c.toDataURL('image/png');
+  }
+  async function regenQr() {
+    var qf = state.qrForm, tok = ++qrTok, text = qf.text.trim();
+    if (!text) { qf.img = ''; qf.msg = ''; paintQrPreview(); return; }
+    try { var img = await buildQrImage(text, qf.useLogo && !!state.logo); if (tok !== qrTok) return; qf.img = img; qf.msg = ''; }
+    catch (e) { if (tok !== qrTok) return; qf.img = ''; qf.msg = e && e.lao ? e.lao : 'ສ້າງ QR ບໍ່ໄດ້ ລອງຂໍ້ຄວາມອື່ນ'; }
+    paintQrPreview();
+  }
+  async function readQrText(file) {
+    if (!/^image\//.test(file.type || '')) throw laoErr('ໄຟລ໌ນີ້ບໍ່ແມ່ນຮູບ');
+    if (!window.jsQR) throw laoErr('ຕົວອ່ານ QR ຍັງໂຫຼດບໍ່ສຳເລັດ ລອງໂຫຼດໜ້ານີ້ໃໝ່');
+    var im;
+    try { im = await loadImg(await readFile(file)); } catch (e) { throw laoErr('ເປີດຮູບບໍ່ໄດ້ ລອງຮູບ JPG ຫຼື PNG'); }
+    var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, k = Math.min(1, 1400 / Math.max(w, h));
+    var c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+    var x = c.getContext('2d'); x.drawImage(im, 0, 0, c.width, c.height);
+    var code = null;
+    try { var px = x.getImageData(0, 0, c.width, c.height); code = window.jsQR(px.data, c.width, c.height, { inversionAttempts: 'attemptBoth' }); } catch (e) {}
+    if (!code || !code.data) throw laoErr('ຫາ QR ໃນຮູບບໍ່ເຫັນ ລອງຮູບທີ່ເຫັນ QR ຊັດ');
+    return code.data;
+  }
+  async function processLogo(file) {
+    if (!/^image\//.test(file.type || '')) throw laoErr('ໄຟລ໌ນີ້ບໍ່ແມ່ນຮູບ');
+    if (file.size > 12 * 1024 * 1024) throw laoErr('ຮູບໃຫຍ່ເກີນໄປ');
+    var im;
+    try { im = await loadImg(await readFile(file)); } catch (e) { throw laoErr('ເປີດຮູບບໍ່ໄດ້ ລອງຮູບ JPG ຫຼື PNG'); }
+    var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
+    if (!w || !h) throw laoErr('ເປີດຮູບບໍ່ໄດ້ ລອງຮູບ JPG ຫຼື PNG');
+    var sizes = [256, 192, 128];
+    for (var i = 0; i < sizes.length; i++) {
+      var s = sizes[i], f = Math.min(s / w, s / h), c = document.createElement('canvas'); c.width = s; c.height = s;
+      c.getContext('2d').drawImage(im, Math.round((s - w * f) / 2), Math.round((s - h * f) / 2), Math.round(w * f), Math.round(h * f));
+      var out = c.toDataURL('image/png');
+      if (out.length <= 120000) return out;
+    }
+    throw laoErr('ຮູບໂລໂກ້ໃຫຍ່ເກີນໄປ ລອງຮູບອື່ນ');
+  }
+  function fillQrCard(c) {
+    var qf = state.qrForm;
+    c.appendChild(el('h2', { text: 'QR ຊຳລະເງິນ (ສະແດງເທິງຮູບບິນ)' }));
+    c.appendChild(el('p', { class: 'hint', text: 'ເພີ່ມ ຫຼື ລຶບ QR ບັນທຶກທັນທີ ບໍ່ຕ້ອງກົດ ບັນທຶກການຕັ້ງຄ່າ' }));
+    var list = state.qrs.slice().sort(function (a, b) { return (a.addedAt || 0) - (b.addedAt || 0); });
+    if (!list.length) c.appendChild(el('p', { class: 'hint', text: 'ຍັງບໍ່ມີ QR' }));
+    list.forEach(function (q) {
+      c.appendChild(el('div', { class: 'qr-row' },
+        el('img', { class: 'qr-thumb px', src: q.img, alt: q.label }),
+        el('span', { class: 'grow' }, el('b', { text: q.label }), el('br'), el('span', { class: 'hint', text: 'ເງິນ' + (L.CURRENCY_LABEL[q.currency] || '') + (q.logo ? ' · ມີໂລໂກ້' : '') })),
+        state.qrDel === q.id
+          ? el('span', { class: 'row' },
+              el('button', { type: 'button', class: 'btn small danger', text: 'ຢືນຢັນລຶບ', onclick: function () { deleteQr(q); } }),
+              el('button', { type: 'button', class: 'btn small', text: 'ບໍ່', onclick: function () { state.qrDel = ''; refreshQrCard(); } }))
+          : el('button', { type: 'button', class: 'btn small danger', text: 'ລຶບ', onclick: function () { state.qrDel = q.id; refreshQrCard(); } })));
+    });
+
+    c.appendChild(el('h2', { text: 'ໂລໂກ້ຮ້ານ (ໃສ່ກາງ QR)' }));
+    c.appendChild(el('div', { class: 'qr-row' },
+      state.logo ? el('img', { class: 'qr-thumb', src: state.logo, alt: 'ໂລໂກ້ຮ້ານ' }) : el('span', { class: 'hint grow', text: 'ຍັງບໍ່ມີໂລໂກ້' }),
+      state.logo ? el('span', { class: 'grow' }) : null,
+      state.logo ? el('button', { type: 'button', class: 'btn small danger', text: 'ລຶບໂລໂກ້', onclick: removeLogo }) : null));
+    c.appendChild(el('input', { type: 'file', accept: 'image/*', id: 'logo-file', 'aria-label': 'ເລືອກຮູບໂລໂກ້ຮ້ານ', onchange: onLogoFile }));
+    if (qf.logoMsg) c.appendChild(el('p', { class: 'msg', text: qf.logoMsg }));
+
+    c.appendChild(el('h2', { text: 'ສ້າງ QR ໃໝ່ ຈາກຂໍ້ຄວາມ' }));
+    c.appendChild(el('div', { class: 'row' },
+      el('input', { type: 'text', class: 'grow', value: qf.name, placeholder: 'ຊື່ QR ເຊັ່ນ BCEL OnePay', 'aria-label': 'ຊື່ QR', oninput: function (e) { qf.name = e.target.value; } }),
+      el('select', { 'aria-label': 'ສະກຸນເງິນຂອງ QR', style: 'width:auto', onchange: function (e) { qf.currency = e.target.value; } },
+        ['LAK', 'THB'].map(function (k) { return el('option', { value: k, text: 'ເງິນ' + L.CURRENCY_LABEL[k], selected: qf.currency === k }); }))));
+    c.appendChild(el('textarea', { id: 'qr-text', rows: '4', value: qf.text, placeholder: 'ວາງຂໍ້ຄວາມ ຫຼື ລິ້ງ ທີ່ຈະໃສ່ໃນ QR', 'aria-label': 'ຂໍ້ຄວາມໃນ QR', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false',
+      oninput: function (e) { qf.text = e.target.value; regenQr(); } }));
+    c.appendChild(el('p', { class: 'hint', text: 'ຢາກໃຫ້ແອັບທະນາຄານຈ່າຍໄດ້ເລີຍ ຕ້ອງໃຊ້ຂໍ້ຄວາມຈາກ QR ຂອງທະນາຄານເອງ ຖ້າມີຮູບ QR ຢູ່ແລ້ວ ເລືອກຮູບດ້ານລຸ່ມ ລະບົບຈະອ່ານຂໍ້ຄວາມໃຫ້' }));
+    c.appendChild(el('input', { type: 'file', accept: 'image/*', id: 'qr-read', 'aria-label': 'ອ່ານຂໍ້ຄວາມຈາກຮູບ QR', onchange: onQrRead }));
+    if (state.logo) c.appendChild(el('label', { class: 'check' },
+      el('input', { type: 'checkbox', checked: qf.useLogo, onchange: function (e) { qf.useLogo = e.target.checked; regenQr(); } }), 'ໃສ່ໂລໂກ້ຮ້ານກາງ QR'));
+    c.appendChild(el('div', { class: 'row' },
+      el('img', { class: 'qr-thumb px qr-prev', id: 'qr-prev', alt: 'ຕົວຢ່າງ QR', hidden: !qf.img, src: qf.img || null }),
+      el('p', { class: 'msg grow', id: 'qr-msg', role: 'alert' })));
+    c.appendChild(el('button', { type: 'button', class: 'btn block', id: 'qr-add', text: 'ເພີ່ມ QR', onclick: addQr }));
+    paintQrPreview();
+  }
+  async function onQrRead(e) {
+    var file = e.target.files && e.target.files[0]; if (!file) return;
+    var qf = state.qrForm;
+    try { qf.text = await readQrText(file); qf.msg = ''; }
+    catch (err) { qf.msg = err && err.lao ? err.lao : 'ອ່ານຮູບບໍ່ໄດ້ ລອງຮູບອື່ນ'; refreshQrCard(); return; }
+    refreshQrCard(); regenQr();
+  }
+  async function onLogoFile(e) {
+    var file = e.target.files && e.target.files[0]; if (!file) return;
+    var qf = state.qrForm; qf.logoMsg = '';
+    if (!state.db) { qf.logoMsg = 'ບັນທຶກບໍ່ໄດ້ ເພາະຍັງເຊື່ອມຕໍ່ບ່ອນເກັບຂໍ້ມູນບໍ່ໄດ້'; refreshQrCard(); return; }
+    try {
+      var img = await processLogo(file);
+      await state.db.doc('settings/logo').set({ img: img });
+      state.logo = img; toast('ບັນທຶກໂລໂກ້ແລ້ວ');
+    } catch (err) { qf.logoMsg = err && err.lao ? err.lao : 'ບັນທຶກໂລໂກ້ບໍ່ສຳເລັດ ລອງໃໝ່'; }
+    refreshQrCard(); regenQr();
+  }
+  async function removeLogo() {
+    try { await state.db.doc('settings/logo').delete(); state.logo = ''; state.qrForm.logoMsg = ''; refreshQrCard(); regenQr(); toast('ລຶບໂລໂກ້ແລ້ວ'); }
+    catch (e) { toast('ລຶບບໍ່ສຳເລັດ ລອງໃໝ່'); }
+  }
+  async function addQr() {
+    var qf = state.qrForm;
+    if (state.busy) return;
+    if (!state.db) { qf.msg = 'ບັນທຶກບໍ່ໄດ້ ເພາະຍັງເຊື່ອມຕໍ່ບ່ອນເກັບຂໍ້ມູນບໍ່ໄດ້'; paintQrPreview(); return; }
+    if (!qf.text.trim()) { qf.msg = 'ໃສ່ຂໍ້ຄວາມຂອງ QR ກ່ອນ'; paintQrPreview(); return; }
+    if (!qf.name.trim()) { qf.msg = 'ໃສ່ຊື່ QR ເຊັ່ນ BCEL OnePay'; paintQrPreview(); return; }
+    if (!qf.img) { if (!qf.msg) qf.msg = 'ສ້າງ QR ບໍ່ໄດ້ ລອງຂໍ້ຄວາມອື່ນ'; paintQrPreview(); return; }
+    state.busy = true;
+    var logo = !!(qf.useLogo && state.logo);
+    var q = { id: 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), label: qf.name.trim(), currency: qf.currency === 'THB' ? 'THB' : 'LAK',
+      text: qf.text.trim(), logo: logo, img: qf.img, addedAt: Date.now() };
+    try {
+      await state.db.doc('qrs/' + q.id).set(q);
+      if (!state.qrs.some(function (x) { return x.id === q.id; })) state.qrs.push(q);
+      state.qrForm = { name: '', currency: q.currency, text: '', useLogo: qf.useLogo, img: '', msg: '', logoMsg: '' };
+      refreshQrCard(); toast('ເພີ່ມ QR ແລ້ວ');
+    } catch (e) { qf.msg = 'ບັນທຶກບໍ່ສຳເລັດ ລອງໃໝ່'; paintQrPreview(); }
+    finally { state.busy = false; }
+  }
+  async function deleteQr(q) {
+    if (state.busy) return; state.busy = true;
+    try {
+      await state.db.doc('qrs/' + q.id).delete();
+      state.qrs = state.qrs.filter(function (x) { return x.id !== q.id; }); state.qrDel = '';
+      refreshQrCard(); toast('ລຶບ QR ແລ້ວ');
+    } catch (e) { toast('ລຶບບໍ່ສຳເລັດ ລອງໃໝ່'); } finally { state.busy = false; }
+  }
+
+  /* ---------- settings ---------- */
+  function ensureDraft() { if (!state.draft) { state.draft = clone(shop()); state.dirty = false; } }
+  function dirty() { state.dirty = true; $('#set-msg') && ($('#set-msg').textContent = ''); }
+  function newId() { return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
+  function renderSettings() {
+    ensureDraft();
+    var y = window.scrollY, d = state.draft, root = $('#s-settings'); root.replaceChildren();
+    var rerender = function () { renderSettings(); };
+
+    root.appendChild(el('div', { class: 'card' }, el('h2', { text: 'ຂໍ້ມູນຮ້ານ (ສະແດງເທິງບິນ)' }),
+      el('label', { class: 'f', for: 's-name' }, 'ຊື່ຮ້ານ', el('input', { type: 'text', id: 's-name', value: d.name, oninput: function (e) { d.name = e.target.value; dirty(); } })),
+      el('label', { class: 'f', for: 's-wa' }, 'ເບີ WhatsApp ຂອງຮ້ານ', el('input', { type: 'tel', id: 's-wa', value: d.whatsapp, inputmode: 'tel', oninput: function (e) { d.whatsapp = e.target.value; dirty(); } })),
+      el('label', { class: 'f', for: 's-terms' }, 'ເງື່ອນໄຂທ້າຍບິນ', el('textarea', { id: 's-terms', value: d.terms, oninput: function (e) { d.terms = e.target.value; dirty(); } }))));
+
+    var groupNames = Object.keys(d.groups);
+    var cards = el('div', { class: 'card' }, el('h2', { text: 'ປະເພດບັດ' }));
+    d.cards.forEach(function (c, i) {
+      cards.appendChild(el('div', { class: 'row' },
+        el('input', { type: 'text', class: 'grow', value: c.name, 'aria-label': 'ຊື່ບັດ', oninput: function (e) { c.name = e.target.value; dirty(); } }),
+        el('select', { 'aria-label': 'ກຸ່ມລາຄາ', style: 'width:auto', onchange: function (e) { c.group = e.target.value; dirty(); } },
+          groupNames.map(function (g) { return el('option', { value: g, text: 'ລາຄາ ' + g, selected: g === c.group }); })),
+        el('button', { type: 'button', class: 'x', 'aria-label': 'ລຶບປະເພດບັດ', text: '×', onclick: function () { d.cards.splice(i, 1); dirty(); rerender(); } })));
+    });
+    var missing = QUICK_CARDS.filter(function (q) { return !d.cards.some(function (c) { return c.name === q.name; }); });
+    if (missing.length) {
+      cards.appendChild(el('p', { class: 'hint', text: 'ເພີ່ມດ່ວນ' }));
+      cards.appendChild(el('div', { class: 'chips' }, missing.map(function (q) {
+        return el('button', { type: 'button', class: 'chip add', text: '+ ' + q.name, onclick: function () {
+          if (!d.groups[q.group]) { d.groups[q.group] = []; d.groupCur[q.group] = q.group === 'THB' ? 'THB' : 'LAK'; }
+          d.cards.push({ id: newId(), name: q.name, group: q.group }); dirty(); rerender();
+        } });
+      })));
+    }
+    var nn = el('input', { type: 'text', class: 'grow', placeholder: 'ຊື່ບັດອື່ນໆ', 'aria-label': 'ຊື່ບັດໃໝ່' });
+    cards.appendChild(el('div', { class: 'row' }, nn, el('button', { type: 'button', class: 'btn', text: 'ເພີ່ມ', onclick: function () {
+      var v = nn.value.trim(); if (!v) return;
+      d.cards.push({ id: newId(), name: v, group: groupNames[0] || 'USD' }); if (!groupNames.length) { d.groups.USD = []; d.groupCur.USD = 'LAK'; }
+      dirty(); rerender();
+    } })));
+    root.appendChild(cards);
+
+    var gcard = el('div', { class: 'card' }, el('h2', { text: 'ຕາຕະລາງລາຄາ (ຕໍ່ໃບ)' }),
+      el('p', { class: 'hint', text: 'ບັດທີ່ຢູ່ກຸ່ມດຽວກັນໃຊ້ລາຄາຊຸດດຽວກັນ ເລືອກສະກຸນເງິນຂອງແຕ່ລະກຸ່ມ ບັດເງິນບາດ ເຊັ່ນ iTunes THB ໃຫ້ຕັ້ງກຸ່ມເປັນ ເງິນບາດ ແລ້ວໃສ່ລາຄາເປັນບາດ (ລະບົບບໍ່ແປງເງິນໃຫ້)' }));
+    groupNames.forEach(function (g) {
+      var rows = d.groups[g], used = d.cards.some(function (c) { return c.group === g; }), gcur = d.groupCur[g] === 'THB' ? 'THB' : 'LAK';
+      var box = el('div', { class: 'prices' });
+      rows.forEach(function (r, i) {
+        box.appendChild(el('div', { class: 'pr' },
+          el('input', { type: 'text', value: r.value, 'aria-label': 'ມູນຄ່າ', placeholder: 'ມູນຄ່າ', oninput: function (e) { r.value = e.target.value; dirty(); } }),
+          el('input', { type: 'text', inputmode: 'numeric', value: r.price === '' || r.price == null ? '' : String(r.price), 'aria-label': 'ລາຄາ', placeholder: 'ລາຄາ (' + L.CURRENCY_LABEL[gcur] + ')', oninput: function (e) { r.price = digitsNum(e.target.value); dirty(); } }),
+          el('button', { type: 'button', class: 'x', 'aria-label': 'ລຶບແຖວ', text: '×', onclick: function () { rows.splice(i, 1); dirty(); rerender(); } })));
+      });
+      var quick = (QUICK_VALUES[g.toUpperCase()] || []).filter(function (v) { return !rows.some(function (r) { return r.value === v; }); });
+      gcard.appendChild(el('div', { class: 'group-head' }, el('b', { text: 'ກຸ່ມລາຄາ ' + g }),
+        el('select', { 'aria-label': 'ສະກຸນເງິນຂອງກຸ່ມ ' + g, style: 'width:auto', onchange: function (e) { d.groupCur[g] = e.target.value; dirty(); rerender(); } },
+          ['LAK', 'THB'].map(function (k) { return el('option', { value: k, text: 'ເງິນ' + L.CURRENCY_LABEL[k], selected: k === gcur }); })),
+        used ? el('span', { class: 'hint', text: 'ມີບັດໃຊ້ຢູ່' }) : el('button', { type: 'button', class: 'btn small', text: 'ລຶບກຸ່ມ', onclick: function () { delete d.groups[g]; delete d.groupCur[g]; dirty(); rerender(); } })));
+      gcard.appendChild(box);
+      gcard.appendChild(el('div', { class: 'chips' },
+        quick.map(function (v) { return el('button', { type: 'button', class: 'chip add', text: '+ ' + v, onclick: function () { rows.push({ value: v, price: '' }); dirty(); rerender(); } }); }),
+        el('button', { type: 'button', class: 'chip add', text: '+ ມູນຄ່າອື່ນ', onclick: function () { rows.push({ value: '', price: '' }); dirty(); rerender(); } })));
+    });
+    var ng = el('input', { type: 'text', class: 'grow', placeholder: 'ຊື່ກຸ່ມໃໝ່ ເຊັ່ນ VND', 'aria-label': 'ຊື່ກຸ່ມລາຄາໃໝ່' });
+    gcard.appendChild(el('div', { class: 'row' }, ng, el('button', { type: 'button', class: 'btn', text: 'ເພີ່ມກຸ່ມ', onclick: function () {
+      var v = ng.value.trim().replace(/[^\w຀-໿-]/g, ''); if (!v || d.groups[v]) return;
+      d.groups[v] = []; d.groupCur[v] = 'LAK'; dirty(); rerender();
+    } })));
+    root.appendChild(gcard);
+
+    root.appendChild(el('div', { class: 'card' }, el('h2', { text: 'ສະຕັອກລະຫັດ' }),
+      el('label', { class: 'f', for: 's-low' }, 'ເຕືອນ ໃກ້ໝົດ ເມື່ອເຫຼືອເທົ່ານີ້ ຫຼື ໜ້ອຍກວ່າ (ໃບ)',
+        el('input', { type: 'text', id: 's-low', inputmode: 'numeric', value: String(d.lowStock), oninput: function (e) { d.lowStock = digitsNum(e.target.value); dirty(); } }))));
+    root.appendChild(qrCard());
+
+    root.appendChild(el('div', { class: 'card' },
+      el('p', { class: 'msg', id: 'set-msg', role: 'alert' }),
+      el('button', { type: 'button', class: 'btn primary block', id: 'set-save', text: 'ບັນທຶກການຕັ້ງຄ່າ', onclick: saveSettings })));
+    root.appendChild(backupCard());
+    window.scrollTo(0, y);
+  }
+
+  /* ---------- backup and restore ---------- */
+  var BK_KEY = 'gcbill.lastBackup';
+  function lastBackup() { try { return Number(localStorage.getItem(BK_KEY)) || 0; } catch (e) { return 0; } }
+  function markBackup() { try { localStorage.setItem(BK_KEY, String(Date.now())); } catch (e) {} renderBanner(); }
+  // Only the home-screen app keeps its data on the phone itself, so only it reminds (weekly) once there is something to lose.
+  function backupDue() {
+    if (!window.GC_WEB || state.conn !== 'ok' || (!state.bills.length && !state.stock.length)) return false;
+    var t = lastBackup();
+    return !t || Date.now() - t > 7 * DAY;
+  }
+  async function collectBackup() {
+    var db = state.db;
+    var get = async function (read) { var sn = await read(); if (sn.metadata && sn.metadata.fromCache) { await sleep(900); sn = await read(); } return sn; };
+    var r = await Promise.all([
+      get(function () { return db.doc('settings/shop').get(); }), get(function () { return db.doc('settings/logo').get(); }),
+      get(function () { return db.collection('bills').get(); }), get(function () { return db.collection('stock').get(); }), get(function () { return db.collection('qrs').get(); })]);
+    var group = function (sn) { var o = {}; sn.docs.forEach(function (d) { o[d.id] = d.data(); }); return o; };
+    return L.buildBackup({ settings: r[0].exists ? r[0].data() : null, logo: r[1].exists ? r[1].data() : null, bills: group(r[2]), stock: group(r[3]), qrs: group(r[4]) }, Date.now());
+  }
+  function refreshBackupCard() { var c = $('#bk-card'); if (c) { c.replaceChildren(); fillBackupCard(c); } }
+  function backupCard() { var c = el('div', { class: 'card', id: 'bk-card' }); fillBackupCard(c); return c; }
+  async function exportBackup(kind) {
+    var bk = state.bk;
+    if (bk.busy) return;
+    if (!state.db) { bk.msg = 'ສຳຮອງບໍ່ໄດ້ ເພາະຍັງເຊື່ອມຕໍ່ບ່ອນເກັບຂໍ້ມູນບໍ່ໄດ້'; refreshBackupCard(); return; }
+    bk.busy = true; bk.msg = ''; bk.okMsg = ''; bk.copy = ''; refreshBackupCard();
+    try {
+      var text = JSON.stringify(await collectBackup());
+      if (kind === 'file') {
+        var stamp = new Date(Date.now() + OFF).toISOString().slice(0, 10).replace(/-/g, '');
+        await state.dl.save({ filename: 'gcbill-backup-' + stamp + '.json', data: new Blob([text], { type: 'application/json' }) });
+        markBackup(); bk.okMsg = 'ບັນທຶກໄຟລ໌ສຳຮອງແລ້ວ ເກັບໄວ້ບ່ອນປອດໄພ';
+      } else {
+        try { await navigator.clipboard.writeText(text); markBackup(); bk.okMsg = 'ສຳເນົາຂໍ້ຄວາມສຳຮອງແລ້ວ ໄປວາງໃນ ຕັ້ງຄ່າ → ກູ້ຄືນຂໍ້ມູນ ຂອງແອັບທີ່ຈະຍ້າຍໄປ'; }
+        catch (e) { bk.copy = text; bk.okMsg = 'ສຳເນົາອັດຕະໂນມັດບໍ່ໄດ້ ກົດຄ້າງໃນກ່ອງຂ້າງລຸ່ມ ເລືອກທັງໝົດ ແລ້ວສຳເນົາ'; }
+      }
+    } catch (e) { if (!(e && e.code === 'declined')) bk.msg = 'ສຳຮອງບໍ່ສຳເລັດ ລອງໃໝ່'; }
+    finally { bk.busy = false; refreshBackupCard(); }
+  }
+  function checkBackup() {
+    var bk = state.bk; bk.msg = ''; bk.okMsg = ''; bk.confirm = false;
+    var r = L.parseBackup(bk.text);
+    bk.parsed = r.ok ? r : null;
+    if (!r.ok) bk.msg = r.error; else bk.text = '';
+    refreshBackupCard();
+  }
+  function readTextFile(f) {
+    return new Promise(function (res, rej) { var fr = new FileReader(); fr.onload = function () { res(String(fr.result)); }; fr.onerror = function () { rej(fr.error); }; fr.readAsText(f); });
+  }
+  async function onBackupFile(e) {
+    var f = e.target.files && e.target.files[0], bk = state.bk;
+    if (!f) return;
+    if (f.size > 31 * 1024 * 1024) { bk.msg = 'ໄຟລ໌ໃຫຍ່ເກີນໄປ'; refreshBackupCard(); return; }
+    try { bk.text = await readTextFile(f); checkBackup(); }
+    catch (er) { bk.msg = 'ອ່ານໄຟລ໌ບໍ່ໄດ້ ລອງໃໝ່'; refreshBackupCard(); }
+  }
+  async function restoreBackup() {
+    var bk = state.bk, p = bk.parsed;
+    if (!p || bk.busy) return;
+    if (!state.db) { bk.msg = 'ກູ້ຄືນບໍ່ໄດ້ ເພາະຍັງເຊື່ອມຕໍ່ບ່ອນເກັບຂໍ້ມູນບໍ່ໄດ້'; refreshBackupCard(); return; }
+    if (!bk.confirm) { bk.confirm = true; refreshBackupCard(); return; }
+    bk.busy = true; bk.msg = ''; refreshBackupCard();
+    try {
+      var jobs = [];
+      if (p.data.settings) jobs.push(['settings/shop', p.data.settings]);
+      if (p.data.logo) jobs.push(['settings/logo', p.data.logo]);
+      ['bills', 'stock', 'qrs'].forEach(function (k) { Object.keys(p.data[k]).forEach(function (id) { jobs.push([k + '/' + id, p.data[k][id]]); }); });
+      for (var i = 0; i < jobs.length; i += 20) {
+        await Promise.all(jobs.slice(i, i + 20).map(function (j) { return state.db.doc(j[0]).set(j[1]); }));
+      }
+      state.draft = null; state.dirty = false;
+      var c = p.counts;
+      bk.parsed = null; bk.confirm = false; bk.text = '';
+      bk.okMsg = 'ກູ້ຄືນແລ້ວ: ບິນ ' + c.bills + ' ໃບ ສະຕັອກ ' + c.codes + ' ລະຫັດ QR ' + c.qrs;
+      markBackup();
+    } catch (e) { bk.msg = 'ກູ້ຄືນບໍ່ຄົບ ກົດກູ້ຄືນອີກຄັ້ງ ສິ່ງທີ່ກູ້ແລ້ວຍັງຢູ່' + (e && e.code ? ' (' + e.code + ')' : ''); bk.confirm = false; }
+    finally { bk.busy = false; refreshBackupCard(); }
+  }
+  function fillBackupCard(c) {
+    var bk = state.bk, web = !!window.GC_WEB, t = lastBackup();
+    c.appendChild(el('h2', { text: 'ສຳຮອງ ແລະ ກູ້ຄືນຂໍ້ມູນ' }));
+    c.appendChild(el('p', { class: 'hint', text: web
+      ? 'ບິນ ລະຫັດບັດ ແລະການຕັ້ງຄ່າ ເກັບໄວ້ໃນເຄື່ອງນີ້ເທົ່ານັ້ນ ຖ້າລຶບໄອຄອນແອັບ ຫຼືລຶບຂໍ້ມູນ Safari ຂໍ້ມູນຈະຫາຍ ຈຶ່ງຄວນສຳຮອງທຸກອາທິດ'
+      : 'ສຳຮອງຂໍ້ມູນເພື່ອຍ້າຍໄປໃຊ້ໃນແອັບທີ່ຕິດໃນໜ້າຈໍຫຼັກ' }));
+    if (web) c.appendChild(el('p', { class: 'hint', text: 'ສຳຮອງຄັ້ງລ່າສຸດ: ' + (t ? L.formatDateTime(t) : 'ຍັງບໍ່ເຄີຍ') }));
+    c.appendChild(el('div', { class: 'row wrap' },
+      state.dl ? el('button', { type: 'button', class: 'btn grow', id: 'bk-file-out', text: 'ບັນທຶກເປັນໄຟລ໌', disabled: bk.busy, onclick: function () { exportBackup('file'); } }) : null,
+      el('button', { type: 'button', class: 'btn grow', id: 'bk-copy-out', text: 'ສຳເນົາຂໍ້ຄວາມສຳຮອງ', disabled: bk.busy, onclick: function () { exportBackup('copy'); } })));
+    c.appendChild(el('p', { class: 'hint', text: 'ໄຟລ໌ສຳຮອງມີລະຫັດບັດ ເກັບໃຫ້ປອດໄພ ຢ່າສົ່ງໃຫ້ຜູ້ອື່ນ' }));
+    if (bk.copy) c.appendChild(el('textarea', { id: 'bk-copy-box', readonly: true, 'aria-label': 'ຂໍ້ຄວາມສຳຮອງ', value: bk.copy }));
+    if (bk.okMsg) c.appendChild(el('p', { class: 'hint', id: 'bk-ok', role: 'status', text: bk.okMsg }));
+    c.appendChild(el('h2', { text: 'ກູ້ຄືນຂໍ້ມູນ' }));
+    var p = bk.parsed;
+    if (!p) {
+      c.appendChild(el('input', { type: 'file', id: 'bk-file-in', accept: '.json,application/json,text/plain', hidden: true, onchange: onBackupFile }));
+      c.appendChild(el('button', { type: 'button', class: 'btn block', id: 'bk-pick', text: 'ເລືອກໄຟລ໌ສຳຮອງ', disabled: bk.busy, onclick: function () { $('#bk-file-in').click(); } }));
+      var ta = el('textarea', { id: 'bk-paste', placeholder: 'ຫຼື ວາງຂໍ້ຄວາມສຳຮອງທີ່ນີ້', 'aria-label': 'ວາງຂໍ້ຄວາມສຳຮອງ', value: bk.text, oninput: function (e) { bk.text = e.target.value; } });
+      ta.addEventListener('paste', function (e) {
+        var tx = e.clipboardData && e.clipboardData.getData('text');
+        if (!tx) return;
+        e.preventDefault(); bk.text = tx; checkBackup();
+      });
+      c.appendChild(ta);
+      c.appendChild(el('button', { type: 'button', class: 'btn block', id: 'bk-check', text: 'ກວດຂໍ້ມູນ', disabled: bk.busy, onclick: checkBackup }));
+    } else {
+      var n = p.counts, parts = ['ບິນ ' + n.bills + ' ໃບ', 'ສະຕັອກ ' + n.codes + ' ລະຫັດ (' + n.stock + ' ຊຸດ)', 'QR ' + n.qrs];
+      if (n.settings) parts.push('ການຕັ້ງຄ່າຮ້ານ'); if (n.logo) parts.push('ໂລໂກ້');
+      c.appendChild(el('p', { id: 'bk-sum', class: 'plain', text: 'ພົບໃນໄຟລ໌: ' + parts.join(' · ') }));
+      if (p.exportedAt) c.appendChild(el('p', { class: 'hint', text: 'ສຳຮອງໄວ້ເມື່ອ ' + L.formatDateTime(p.exportedAt) }));
+      if (bk.confirm) c.appendChild(el('p', { class: 'banner', id: 'bk-warn', role: 'alert',
+        text: (state.bills.length || state.stock.length ? 'ໃນເຄື່ອງນີ້ມີຂໍ້ມູນຢູ່ແລ້ວ ບິນ ຫຼື ສະຕັອກທີ່ເລກດຽວກັນຈະຖືກທັບດ້ວຍຂໍ້ມູນໃນໄຟລ໌ ລະຫັດທີ່ຂາຍແລ້ວອາດກັບມາເປັນ ຍັງບໍ່ຂາຍ ' : '') + 'ກົດ ຢືນຢັນກູ້ຄືນ ອີກຄັ້ງເພື່ອສືບຕໍ່' }));
+      c.appendChild(el('div', { class: 'row wrap' },
+        el('button', { type: 'button', class: 'btn primary grow', id: 'bk-go', text: bk.confirm ? 'ຢືນຢັນກູ້ຄືນ' : 'ກູ້ຄືນ', disabled: bk.busy, onclick: restoreBackup }),
+        el('button', { type: 'button', class: 'btn grow', id: 'bk-cancel', text: 'ຍົກເລີກ', disabled: bk.busy, onclick: function () { bk.parsed = null; bk.confirm = false; bk.msg = ''; refreshBackupCard(); } })));
+    }
+    c.appendChild(el('p', { class: 'msg', id: 'bk-msg', role: 'alert', text: bk.msg }));
+  }
+  async function saveSettings() {
+    var d = state.draft, msg = $('#set-msg');
+    if (!state.db) { msg.textContent = 'ບັນທຶກບໍ່ໄດ້ ເພາະຍັງເຊື່ອມຕໍ່ບ່ອນເກັບບິນບໍ່ໄດ້'; return; }
+    if (d.whatsapp.trim() && !L.normalizePhone(d.whatsapp)) { msg.textContent = 'ເບີ WhatsApp ຂອງຮ້ານບໍ່ຖືກຕ້ອງ'; return; }
+    var out = { name: d.name.trim() || 'GiftCard Lao Store', whatsapp: d.whatsapp.trim(), terms: d.terms.trim(), cards: [], groups: {}, groupCur: {},
+      lowStock: d.lowStock === '' || d.lowStock == null ? 3 : Number(d.lowStock) };
+    d.cards.forEach(function (c) { if (c.name.trim()) out.cards.push({ id: c.id, name: c.name.trim(), group: c.group }); });
+    Object.keys(d.groups).forEach(function (g) {
+      out.groupCur[g] = d.groupCur && d.groupCur[g] === 'THB' ? 'THB' : 'LAK';
+      out.groups[g] = d.groups[g].filter(function (r) { return String(r.value).trim(); })
+        .map(function (r) { return { value: String(r.value).trim(), price: r.price === '' || r.price == null ? '' : Number(r.price) }; });
+    });
+    if (state.busy) return; state.busy = true; $('#set-save').disabled = true; msg.textContent = '';
+    try {
+      await state.db.doc('settings/shop').set(out);
+      state.settings = out; state.draft = null; state.dirty = false;
+      refreshAll(); renderSettings(); toast('ບັນທຶກການຕັ້ງຄ່າແລ້ວ');
+    } catch (e) { msg.textContent = 'ບັນທຶກບໍ່ສຳເລັດ ລອງໃໝ່ອີກຄັ້ງ' + (e && e.code ? ' (' + e.code + ')' : ''); }
+    finally { state.busy = false; var sb = $('#set-save'); if (sb) sb.disabled = false; }
+  }
+
+  /* ---------- start ---------- */
+  function start() {
+    buildTabs(); renderSeg();
+    $('#f-phone').addEventListener('input', function (e) { state.form.phone = e.target.value; renderSugg(); });
+    $('#f-name').addEventListener('input', function (e) { state.form.name = e.target.value; renderSugg(); });
+    $('#f-save').addEventListener('click', saveBill);
+    $('#o-go').addEventListener('click', applyOrder);
+    $('#o-ref-x').addEventListener('click', function () { state.form.orderNo = ''; renderOrderRef(); });
+    // Pasting replaces the box and fills the bill at once, so a second order never piles onto the first one's text.
+    $('#o-text').addEventListener('paste', function (e) {
+      var t = e.clipboardData && e.clipboardData.getData('text');
+      if (!t) return;
+      e.preventDefault(); e.target.value = t; applyOrder();
+    });
+    $('#h-q').addEventListener('input', function (e) { state.q = e.target.value; state.shown = 60; renderHistory(); });
+    $('#overlay').addEventListener('click', function (e) { if (e.target === e.currentTarget) closeSheet(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && state.sheetKind) closeSheet(); });
+    $('#shopname').textContent = shop().name;
+    renderNewDynamic(); renderLines(); renderHistory(); renderBanner();
+    switchTab('new');
+    connect();
+  }
+  start();
+})();
+</script>
+<script>if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }</script>
+</body>
+</html>
