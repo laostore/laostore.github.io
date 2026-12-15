@@ -274,6 +274,9 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 .qr-thumb{width:64px;height:64px;object-fit:contain;background:#fff;border:1px solid var(--line);border-radius:14px;flex:none}
 .qr-thumb[hidden]{display:none}
 .qr-thumb.px{image-rendering:pixelated}
+.slip-thumb{width:56px;height:100px;object-fit:cover;object-position:top;border:1px solid var(--line);border-radius:12px;background:#fff;flex:none}
+.slip-thumb[hidden],#inv-slip-x[hidden],#inv-slip[hidden],.inv-prev[hidden]{display:none}
+.inv-prev{width:100%;height:auto;border-radius:14px;border:1px solid var(--line);background:#fff;box-shadow:0 8px 24px rgba(40,30,120,.18)}
 .qr-prev{width:112px;height:112px}
 /* without blur support the glass gets a firmer fill so text stays readable */
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
@@ -344,6 +347,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 <script>window.GC_WEB = true;</script>
 <script src="localdb.js"></script>
 <script src="logic.js"></script>
+<script src="invoice.js"></script>
 <script src="logo.js"></script>
 <script>
 (function () {
@@ -385,7 +389,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
     settings: null, bills: [], stock: [], qrs: [], logo: '', tab: 'new', sheetNo: null, sheetKind: null, cancelOpen: false, copyText: '',
     returnOnVoid: false, showCodes: false, stockKey: null, stockFilter: 0, stockShown: 100, revealed: {},
     stockForm: { card: '', value: '', text: '' }, qrForm: { name: '', currency: 'LAK', text: '', useLogo: true, img: '', msg: '', logoMsg: '' }, qrDel: '',
-    sumRange: 'today', q: '', shown: 60, draft: null, dirty: false, busy: false,
+    inv: null, sumRange: 'today', q: '', shown: 60, draft: null, dirty: false, busy: false,
     bk: { text: '', parsed: null, msg: '', okMsg: '', confirm: false, busy: false, copy: '' },
     av: { modes: [], got: false, busy: false, msg: '', okMsg: '', tokenDraft: '', tokenMsg: '', blocked: false, netFail: false, delAsk: false, open: false, timer: 0, retry: 0 },
     form: { phone: '', name: '', channel: 'whatsapp', card: null, lines: [], status: 'waiting', currency: 'LAK', orderNo: '' }
@@ -393,7 +397,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 
   function defaultSettings() {
     return {
-      name: 'GiftCard Lao Store', whatsapp: '2056259666', terms: DEFAULT_TERMS,
+      name: 'GiftCard Lao Store', whatsapp: '2056259666', facebook: L.FACEBOOK_DEFAULT, terms: DEFAULT_TERMS,
       cards: QUICK_CARDS.map(function (c, i) { return { id: 'c' + (i + 1), name: c.name, group: c.group }; }),
       groups: { USD: [], THB: [] }, groupCur: { USD: 'LAK', THB: 'THB' }, lowStock: 3
     };
@@ -407,7 +411,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
       groupCur[g] = c === 'THB' || c === 'LAK' ? c : (g.toUpperCase() === 'THB' ? 'THB' : 'LAK');
     });
     return {
-      name: s.name || d.name, whatsapp: s.whatsapp != null ? s.whatsapp : d.whatsapp, terms: s.terms != null ? s.terms : d.terms,
+      name: s.name || d.name, whatsapp: s.whatsapp != null ? s.whatsapp : d.whatsapp, facebook: typeof s.facebook === 'string' ? s.facebook : d.facebook, terms: s.terms != null ? s.terms : d.terms,
       cards: Array.isArray(s.cards) ? s.cards : d.cards,
       groups: groups, groupCur: groupCur,
       lowStock: Number.isInteger(s.lowStock) && s.lowStock >= 0 ? s.lowStock : d.lowStock
@@ -710,6 +714,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
       var bill = { no: no, createdAt: Date.now(), customerName: name, customerPhone: phone, channel: f.channel,
         lines: lines, currency: f.currency, status: f.status, voided: false, total: L.billTotal(lines) };
       if (f.orderNo) bill.orderNo = f.orderNo;
+      if (f.status === 'paid') bill.paidAt = bill.createdAt; // a bill made already paid: payment confirmed when it was made
       await state.db.doc('bills/' + no).set(bill);
       if (!state.bills.some(function (b) { return b.no === no; })) state.bills.push(bill);
       resetForm(); renderHistory(); toast('ບັນທຶກບິນ ' + no + ' ແລ້ວ');
@@ -743,7 +748,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
 
   /* ---------- bill sheet ---------- */
   function openSheet(no) { state.sheetNo = no; state.sheetKind = 'bill'; state.copyText = ''; state.showCodes = false; state.returnOnVoid = false; renderSheet(); }
-  function closeSheet() { state.sheetNo = null; state.sheetKind = null; state.cancelOpen = false; state.revealed = {}; renderSheet(); }
+  function closeSheet() { invFree(); state.sheetNo = null; state.sheetKind = null; state.cancelOpen = false; state.revealed = {}; renderSheet(); }
   function findBill(no) { return state.bills.filter(function (b) { return b.no === no; })[0]; }
   function receipt(b) {
     var s = shop(), cur = L.curOf(b);
@@ -774,8 +779,9 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   async function setStatus(no, status) {
     if (state.busy) return; state.busy = true;
     try {
-      await state.db.doc('bills/' + no).update({ status: status });
-      var b = findBill(no); if (b) b.status = status;
+      var b = findBill(no), patch = L.statusPatch(b, status, Date.now());
+      await state.db.doc('bills/' + no).update(patch);
+      if (b) Object.assign(b, patch);
       renderSheet(); renderHistory();
     } catch (e) { toast('ບັນທຶກບໍ່ສຳເລັດ ລອງໃໝ່'); } finally { state.busy = false; }
   }
@@ -948,6 +954,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
   function renderSheet() {
     var k = state.sheetKind;
     if (!k) { $('#overlay').hidden = true; $('#sheet').replaceChildren(); return; }
+    if (k === 'invoice') { $('#overlay').hidden = false; return; } // built once when opened, so the typed text and the chosen slip are never wiped
     if (k === 'stockadd') { $('#overlay').hidden = false; return; } // built once when opened, so data changes never wipe what is being typed
     if (k === 'stock') { buildStockDetail(); return; }
     buildBillSheet();
@@ -981,6 +988,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
     if (next) st.appendChild(el('button', { type: 'button', class: 'btn grow', text: next === 'paid' ? 'ຢືນຢັນຊຳລະແລ້ວ' : 'ບັນທຶກວ່າສົ່ງລະຫັດແລ້ວ', onclick: function () { setStatus(b.no, next); } }));
     if (prev) st.appendChild(el('button', { type: 'button', class: 'btn small', text: 'ກັບໄປ ' + L.STATUS_LABEL[prev], onclick: function () { setStatus(b.no, prev); } }));
     sheet.appendChild(st);
+    var ic = invoiceCard(b); if (ic) sheet.appendChild(ic);
     var cp = codesPanel(b); if (cp) sheet.appendChild(cp);
     if (!state.cancelOpen) {
       sheet.appendChild(el('button', { type: 'button', class: 'btn danger', text: 'ຍົກເລີກບິນນີ້', onclick: function () { state.cancelOpen = true; renderSheet(); } }));
@@ -1116,6 +1124,98 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
     c.height = h; ctx = c.getContext('2d');
     paint(h);
     return c;
+  }
+
+
+  /* ---------- invoice picture (web app only): A4, sent to the customer after the codes are delivered ---------- */
+  var INV_BANK_KEY = 'gcbill.invBank', invLogo = null;
+  function invoiceCard(b) {
+    if (!window.GC_WEB || !window.GCInvoice || !state.dl || b.voided || b.status !== 'sent') return null;
+    return el('div', { class: 'card' }, el('h2', { text: 'Invoice ສົ່ງລູກຄ້າ' }),
+      el('p', { class: 'hint', text: 'ໃບ invoice ຂະໜາດ A4 ພ້ອມສະລິບໂອນເງິນຂອງລູກຄ້າ ສົ່ງໃຫ້ຫຼັງຈັດສົ່ງແລ້ວ ໃນ invoice ບໍ່ມີລະຫັດບັດ' }),
+      el('button', { type: 'button', class: 'btn primary block', text: 'ສ້າງ Invoice', onclick: function () { openInvoice(b.no); } }));
+  }
+  function invFree() {
+    var v = state.inv; if (!v) return;
+    clearTimeout(v.timer); if (v.slipUrl) URL.revokeObjectURL(v.slipUrl); if (v.url) URL.revokeObjectURL(v.url);
+    state.inv = null;
+  }
+  function openInvoice(no) {
+    invFree();
+    state.inv = { no: no, slipUrl: '', slip: null, method: lsGet(INV_BANK_KEY), ref: '', url: '', blob: null, tok: 0, timer: 0, saving: false };
+    state.sheetKind = 'invoice'; state.sheetNo = no; state.copyText = '';
+    buildInvoice(); $('#overlay').hidden = false; invSoon(0);
+  }
+  function invMsg(t) { var m = $('#inv-msg'); if (m) m.textContent = t || ''; }
+  function paintInvSlip() {
+    var v = state.inv, im = $('#inv-slip-prev'), x = $('#inv-slip-x'); if (!v || !im) return;
+    if (v.slipUrl) { im.setAttribute('src', v.slipUrl); im.hidden = false; } else { im.removeAttribute('src'); im.hidden = true; }
+    if (x) x.hidden = !v.slipUrl;
+    var pick = $('#inv-slip-pick'); if (pick) pick.textContent = v.slipUrl ? 'ປ່ຽນຮູບສະລິບ' : 'ເລືອກຮູບສະລິບ';
+  }
+  function buildInvoice() {
+    var sheet = $('#sheet'), v = state.inv; sheet.replaceChildren();
+    var back = function () { invFree(); openSheet(v.no); };
+    sheet.appendChild(el('div', { class: 'bar-top' }, el('b', { text: 'Invoice · ' + v.no }), el('button', { type: 'button', class: 'btn small', text: 'ກັບໄປບິນ', onclick: back })));
+    sheet.appendChild(el('div', { class: 'card' }, el('h2', { text: '1 · ຮູບສະລິບໂອນເງິນຂອງລູກຄ້າ' }),
+      el('div', { class: 'row' },
+        el('img', { class: 'slip-thumb', id: 'inv-slip-prev', alt: 'ສະລິບ', hidden: true }),
+        el('div', { class: 'grow' },
+          el('input', { type: 'file', accept: 'image/*', id: 'inv-slip', 'aria-label': 'ເລືອກຮູບສະລິບ', hidden: true, onchange: onInvSlip }),
+          el('div', { class: 'row wrap' },
+            el('button', { type: 'button', class: 'btn', id: 'inv-slip-pick', text: 'ເລືອກຮູບສະລິບ', onclick: function () { $('#inv-slip').click(); } }),
+            el('button', { type: 'button', class: 'btn small', id: 'inv-slip-x', text: 'ເອົາຮູບອອກ', hidden: true, onclick: function () {
+              if (v.slipUrl) URL.revokeObjectURL(v.slipUrl); v.slipUrl = ''; v.slip = null; paintInvSlip(); invSoon(0);
+            } })))),
+      el('p', { class: 'hint', text: 'ຮູບນີ້ໃຊ້ສ້າງ invoice ຄັ້ງນີ້ເທົ່ານັ້ນ ບໍ່ຖືກເກັບໄວ້ໃນແອັບ ບໍ່ເລືອກກໍສ້າງໄດ້' })));
+    sheet.appendChild(el('div', { class: 'card' }, el('h2', { text: '2 · ຂໍ້ມູນການຊຳລະ (ບໍ່ໃສ່ກໍໄດ້)' }),
+      el('label', { class: 'f', for: 'inv-bank' }, 'ໂອນຜ່ານ', el('input', { type: 'text', id: 'inv-bank', value: v.method, maxlength: '30', placeholder: 'ເຊັ່ນ BCEL One', oninput: function (e) { v.method = e.target.value; invSoon(); } })),
+      el('label', { class: 'f', for: 'inv-ref' }, 'ເລກອ້າງອີງໃນສະລິບ', el('input', { type: 'text', id: 'inv-ref', value: v.ref, maxlength: '40', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', oninput: function (e) { v.ref = e.target.value; invSoon(); } }))));
+    sheet.appendChild(el('img', { class: 'inv-prev', id: 'inv-prev', alt: 'ຕົວຢ່າງ invoice', hidden: true }));
+    sheet.appendChild(el('p', { class: 'msg', id: 'inv-msg', role: 'alert' }));
+    sheet.appendChild(el('button', { type: 'button', class: 'btn primary block', id: 'inv-save', text: 'ບັນທຶກເປັນຮູບ / ແບ່ງປັນ', disabled: true, onclick: saveInvoice }));
+    paintInvSlip();
+  }
+  async function onInvSlip(e) {
+    var f = e.target.files && e.target.files[0], v = state.inv; if (!f || !v) return;
+    e.target.value = '';
+    if (!/^image\//.test(f.type || '')) { invMsg('ໄຟລ໌ນີ້ບໍ່ແມ່ນຮູບ'); return; }
+    if (f.size > 30 * 1024 * 1024) { invMsg('ຮູບໃຫຍ່ເກີນໄປ'); return; }
+    var url = URL.createObjectURL(f), im;
+    try { im = await loadImg(url); } catch (err) { URL.revokeObjectURL(url); invMsg('ເປີດຮູບບໍ່ໄດ້ ລອງຮູບ JPG ຫຼື PNG'); return; }
+    if (state.inv !== v) { URL.revokeObjectURL(url); return; }
+    if (v.slipUrl) URL.revokeObjectURL(v.slipUrl);
+    v.slipUrl = url; v.slip = im; invMsg(''); paintInvSlip(); invSoon(0);
+  }
+  function invSoon(ms) { var v = state.inv; if (!v) return; clearTimeout(v.timer); v.timer = setTimeout(invRedraw, ms == null ? 400 : ms); }
+  async function invBlob(b, v) {
+    await GCInvoice.fontsReady();
+    if (!invLogo && window.SHOP_LOGO) { try { invLogo = await loadImg(window.SHOP_LOGO); } catch (e) {} }
+    var d = L.invoiceData(b, shop(), { method: v.method, ref: v.ref }, Date.now());
+    var canvas = GCInvoice.draw(d, { logo: invLogo, slip: v.slip, qr: GCInvoice.qrModules(d.waLink) });
+    var blob = await new Promise(function (res) { canvas.toBlob(res, 'image/jpeg', 0.92); });
+    if (!blob) throw new Error('blob');
+    return blob;
+  }
+  async function invRedraw() {
+    var v = state.inv; if (!v) return;
+    var tok = ++v.tok, b = findBill(v.no), save = $('#inv-save'); if (!b) return;
+    if (save) save.disabled = true;
+    try {
+      var blob = await invBlob(b, v);
+      if (state.inv !== v || tok !== v.tok) return;
+      if (v.url) URL.revokeObjectURL(v.url);
+      v.blob = blob; v.url = URL.createObjectURL(blob);
+      var im = $('#inv-prev'); if (im) { im.setAttribute('src', v.url); im.hidden = false; }
+      invMsg(''); save = $('#inv-save'); if (save) save.disabled = false;
+    } catch (e) { if (state.inv === v && tok === v.tok) invMsg('ສ້າງ invoice ບໍ່ສຳເລັດ ລອງໃໝ່ອີກຄັ້ງ'); }
+  }
+  async function saveInvoice() {
+    var v = state.inv; if (!v || !v.blob || v.saving) return;
+    v.saving = true; if (v.method.trim()) lsSet(INV_BANK_KEY, v.method.trim());
+    try { await state.dl.save({ filename: 'Invoice-' + v.no + '.jpg', data: v.blob }); toast('ບັນທຶກ invoice ແລ້ວ'); }
+    catch (e) { if (!(e && e.code === 'declined')) toast('ບັນທຶກຮູບບໍ່ໄດ້ ລອງໃໝ່'); }
+    finally { v.saving = false; }
   }
 
 
@@ -1475,6 +1575,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
     root.appendChild(el('div', { class: 'card' }, el('h2', { text: 'ຂໍ້ມູນຮ້ານ (ສະແດງເທິງບິນ)' }),
       el('label', { class: 'f', for: 's-name' }, 'ຊື່ຮ້ານ', el('input', { type: 'text', id: 's-name', value: d.name, oninput: function (e) { d.name = e.target.value; dirty(); } })),
       el('label', { class: 'f', for: 's-wa' }, 'ເບີ WhatsApp ຂອງຮ້ານ', el('input', { type: 'tel', id: 's-wa', value: d.whatsapp, inputmode: 'tel', oninput: function (e) { d.whatsapp = e.target.value; dirty(); } })),
+      window.GC_WEB ? el('label', { class: 'f', for: 's-fb' }, 'ຊື່ Facebook ຂອງຮ້ານ (ສະແດງເທິງ invoice)', el('input', { type: 'text', id: 's-fb', value: d.facebook, maxlength: '40', oninput: function (e) { d.facebook = e.target.value; dirty(); } })) : null,
       el('label', { class: 'f', for: 's-terms' }, 'ເງື່ອນໄຂທ້າຍບິນ', el('textarea', { id: 's-terms', value: d.terms, oninput: function (e) { d.terms = e.target.value; dirty(); } }))));
 
     var groupNames = Object.keys(d.groups);
@@ -1829,7 +1930,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
     var d = state.draft, msg = $('#set-msg');
     if (!state.db) { msg.textContent = 'ບັນທຶກບໍ່ໄດ້ ເພາະຍັງເຊື່ອມຕໍ່ບ່ອນເກັບບິນບໍ່ໄດ້'; return; }
     if (d.whatsapp.trim() && !L.normalizePhone(d.whatsapp)) { msg.textContent = 'ເບີ WhatsApp ຂອງຮ້ານບໍ່ຖືກຕ້ອງ'; return; }
-    var out = { name: d.name.trim() || 'GiftCard Lao Store', whatsapp: d.whatsapp.trim(), terms: d.terms.trim(), cards: [], groups: {}, groupCur: {},
+    var out = { name: d.name.trim() || 'GiftCard Lao Store', whatsapp: d.whatsapp.trim(), facebook: String(d.facebook == null ? '' : d.facebook).trim().slice(0, 40), terms: d.terms.trim(), cards: [], groups: {}, groupCur: {},
       lowStock: d.lowStock === '' || d.lowStock == null ? 3 : Number(d.lowStock) };
     d.cards.forEach(function (c) { if (c.name.trim()) out.cards.push({ id: c.id, name: c.name.trim(), group: c.group }); });
     Object.keys(d.groups).forEach(function (g) {

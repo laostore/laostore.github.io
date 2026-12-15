@@ -547,6 +547,51 @@
     return pairsSig(pairs) + catalogSig(cat);
   }
 
+  /* ---------- invoice: the A4 picture sent to the customer once the codes are delivered ---------- */
+  var FACEBOOK_DEFAULT = 'GiftCard Lao Store';
+  function formatNum(n) {
+    n = Math.round(Number(n));
+    if (!isFinite(n)) n = 0;
+    return (n < 0 ? '-' : '') + String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  }
+  function oneLine(t, max) { return String(t == null ? '' : t).replace(/\s+/g, ' ').trim().slice(0, max); }
+
+  // What moves a bill to another status also records when: paidAt when the payment is confirmed, sentAt when the codes are sent.
+  // Going back clears the later time, so the invoice never shows a time for a step that was undone. Times are never made up for old bills.
+  function statusPatch(bill, next, now) {
+    var p = { status: next }, b = bill || {};
+    if (next === 'waiting') { p.paidAt = 0; p.sentAt = 0; }
+    else if (next === 'paid') { p.sentAt = 0; if (b.status === 'waiting') p.paidAt = now; }
+    else if (next === 'sent') { p.sentAt = now; }
+    return p;
+  }
+
+  // Everything the invoice picture prints, as plain text, so it can be tested without drawing. Only known fields are read:
+  // card codes (bill.assigned) are never looked at, so a code can never reach the picture.
+  // extra: { method, ref } typed by the shop; now: the time of drawing.
+  function invoiceData(bill, shop, extra, now) {
+    var cur = curOf(bill), ex = extra || {}, sh = shop || {}, lines = validLines(bill.lines), total = billTotal(bill.lines);
+    var wa = normalizePhone(sh.whatsapp), method = oneLine(ex.method, 30), ref = oneLine(ex.ref, 40);
+    var fb = sh.facebook == null ? FACEBOOK_DEFAULT : oneLine(sh.facebook, 40);
+    return {
+      shopName: sh.name || FACEBOOK_DEFAULT,
+      no: bill.no, orderNo: bill.orderNo ? String(bill.orderNo) : '',
+      issued: formatDateTime(bill.createdAt),
+      customerName: oneLine(bill.customerName, 60), customerPhone: displayPhone(bill.customerPhone),
+      cur: cur, unit: CURRENCY_LABEL[cur], total: total, totalNum: formatNum(total), totalText: formatMoney(total, cur),
+      lines: lines.map(function (l, i) {
+        return { n: (i < 9 ? '0' : '') + (i + 1), title: lineLabel(l), sub: 'ບັດດິຈິຕອນ', qty: Number(l.qty), price: formatNum(l.price), amount: formatNum(l.qty * l.price), amountNum: l.qty * l.price };
+      }),
+      payMethod: method ? 'ໂອນຜ່ານ ' + method : 'ໂອນເງິນຜ່ານທະນາຄານ',
+      paidAt: bill.paidAt ? formatDateTime(bill.paidAt) : '',
+      ref: ref,
+      sentAt: bill.sentAt ? formatDateTime(bill.sentAt) : '',
+      whatsapp: wa ? displayPhone(wa) : '', waLink: wa ? 'https://wa.me/' + wa : '',
+      facebook: fb,
+      printedAt: formatDateTime(now || Date.now())
+    };
+  }
+
   /* ---------- backup file (bills, stock codes, settings, QR) ---------- */
   var BACKUP_VERSION = 1;
   var BACKUP_MAX_CHARS = 30 * 1024 * 1024;
@@ -635,6 +680,7 @@
     normCode: normCode, parseCodes: parseCodes, findDuplicates: findDuplicates, uniqueNew: uniqueNew, splitBatches: splitBatches,
     stockSummary: stockSummary, availableCount: availableCount, planAssignment: planAssignment,
     applyPicks: applyPicks, returnCodes: returnCodes, removeCodes: removeCodes, maskCode: maskCode, assignedCodes: assignedCodes, codesText: codesText,
-    isLow: isLow, qrForCurrency: qrForCurrency
+    isLow: isLow, qrForCurrency: qrForCurrency,
+    formatNum: formatNum, statusPatch: statusPatch, invoiceData: invoiceData, FACEBOOK_DEFAULT: FACEBOOK_DEFAULT
   };
 });

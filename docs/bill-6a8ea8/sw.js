@@ -1,11 +1,12 @@
 /* Lets the billing app open without internet. All files are kept in one cache named after the version below. */
-const VERSION = 'c3373daf17';
+const VERSION = '1490b5fc9c';
 const CACHE = 'gcbill-' + VERSION;
 const FILES = [
   "./",
   "index.html",
   "logic.js",
   "logo.js",
+  "invoice.js",
   "localdb.js",
   "fonts.css",
   "manifest.webmanifest",
@@ -14,6 +15,10 @@ const FILES = [
   "icon-512.png",
   "vendor/qrcode.js",
   "vendor/jsQR.min.js",
+  "fonts/archivo-latin-600-normal.woff2",
+  "fonts/archivo-latin-700-normal.woff2",
+  "fonts/archivo-latin-800-normal.woff2",
+  "fonts/archivo-latin-900-normal.woff2",
   "fonts/ibm-plex-mono-latin-500-normal.woff2",
   "fonts/noto-sans-lao-lao-400-normal.woff2",
   "fonts/noto-sans-lao-lao-600-normal.woff2",
