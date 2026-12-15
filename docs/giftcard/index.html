@@ -86,6 +86,9 @@ button,a{font:inherit;color:inherit}
 .stepper{display:flex;align-items:center;border-radius:14px;overflow:hidden;border:2px solid var(--accent)}
 .stepper button{width:46px;min-height:44px;border:0;background:var(--accent);color:var(--on-accent);font:900 22px/1 var(--num);cursor:pointer}
 .stepper output{min-width:46px;text-align:center;font:800 19px/1 var(--num);font-variant-numeric:tabular-nums}
+.row.off .what b,.row.off .price{color:var(--muted)}
+.sold{display:inline-flex;align-items:center;justify-content:center;min-height:46px;min-width:98px;padding:0 16px;border-radius:14px;background:var(--soft);color:var(--muted);font-weight:700}
+.tile.out .disc{filter:grayscale(1);opacity:.55}
 .ask{margin-top:18px;padding:18px 16px;border-radius:22px;background:var(--soft);display:flex;flex-direction:column;gap:12px}
 .ask p{margin:0;font-size:15px}
 .ask .go{margin-left:0;align-self:stretch;text-align:center;padding:12px 20px}
@@ -222,6 +225,22 @@ button,a{font:inherit;color:inherit}
   }
   function money(n, cur) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' ' + CUR[cur]; }
   var key = function (ci, vi) { return ci + ':' + vi; };
+  // What is sold out. The shop's billing app writes status.json next to this page (only names, no counts); the web copy knows its address.
+  // Any trouble reading it leaves everything as it was, so a broken file can never stop a sale.
+  var STATUS_URL = 'status.json', OUT = {}, statusAt = 0;
+  var skey = function (name, value) { return name + '\u0000' + value; };
+  function isOut(ci, vi) { var c = D.cards[ci]; return !!OUT[skey(c.name, c.values[vi].value)]; }
+  function allOut(ci) { var c = D.cards[ci]; return !c.ask && c.values.length > 0 && c.values.every(function (v) { return !!OUT[skey(c.name, v.value)]; }); }
+  function readStatus(j) {
+    if (!j || j.v !== 1 || !Array.isArray(j.out) || j.out.length > 600) return null;
+    var m = {};
+    for (var i = 0; i < j.out.length; i++) {
+      var p = j.out[i];
+      if (!Array.isArray(p) || p.length !== 2 || typeof p[0] !== 'string' || typeof p[1] !== 'string') return null;
+      m[skey(p[0], p[1])] = true;
+    }
+    return m;
+  }
   function cardCount(ci) { var n = 0; D.cards[ci].values.forEach(function (v, vi) { n += qty[key(ci, vi)] || 0; }); return n; }
   var chatLink = function (text) { return 'https://wa.me/' + D.wa + '?text=' + encodeURIComponent(text); };
   // The customer's phone: a Lao mobile number, 020 xxxx xxxx (also +856 20…, 20…, Lao digits, and the shorter 030 xxx xxxx).
@@ -271,6 +290,7 @@ button,a{font:inherit;color:inherit}
   }
   function change(ci, vi, d) {
     var c = D.cards[ci], k = key(ci, vi), n = qty[k] || 0, list = items();
+    if (d > 0 && isOut(ci, vi)) return;
     if (d > 0 && list.length && list[0].cur !== c.cur) {
       notice('ຕະກ້າມີບັດ' + CUR_NAME[list[0].cur] + ' ບັດ' + CUR_NAME[c.cur] + 'ຕ້ອງສັ່ງແຍກເປັນອີກຄັ້ງ', true); return;
     }
@@ -281,6 +301,7 @@ button,a{font:inherit;color:inherit}
   }
   function control(ci, vi) {
     var n = qty[key(ci, vi)] || 0, c = D.cards[ci];
+    if (isOut(ci, vi)) return el('span', { class: 'sold', text: 'ໝົດ' });
     if (!n) return el('button', { type: 'button', class: 'add', 'data-act': 'add', 'aria-label': 'ເພີ່ມ ' + c.name + ' ' + c.values[vi].value, text: '+ ເພີ່ມ', onclick: function () { change(ci, vi, 1); } });
     return el('div', { class: 'stepper' },
       el('button', { type: 'button', 'data-act': '-', 'aria-label': 'ຫຼຸດ ' + c.name + ' ' + c.values[vi].value, text: '−', onclick: function () { change(ci, vi, -1); } }),
@@ -299,14 +320,19 @@ button,a{font:inherit;color:inherit}
     $('#d-ico').replaceChildren(disc(c));
     $('#d-name').textContent = c.name;
     $('#d-cur').textContent = c.ask ? 'ສອບຖາມລາຄາກັບຮ້ານ' : CUR_NAME[c.cur] + ' · ' + c.values.length + ' ມູນຄ່າ';
-    ul.hidden = !!c.ask; $('#ask').hidden = !c.ask;
+    var gone = allOut(ci);
+    ul.hidden = !!c.ask; $('#ask').hidden = !(c.ask || gone);
     if (c.ask) {
       $('#ask-t').textContent = 'ໜ້ານີ້ຍັງບໍ່ມີລາຄາບັດ ' + c.name + ' ກົດປຸ່ມລຸ່ມນີ້ເພື່ອສອບຖາມລາຄາ ແລະ ສັ່ງຊື້ທາງ WhatsApp';
       var a = $('#ask-go'); a.href = chatLink('ສະບາຍດີ ຢາກສອບຖາມລາຄາບັດ ' + c.name); a.textContent = 'ສອບຖາມ ' + c.name + ' ທາງ WhatsApp';
       return;
     }
+    if (gone) {
+      $('#ask-t').textContent = 'ບັດ ' + c.name + ' ໝົດຊົ່ວຄາວ ກົດປຸ່ມລຸ່ມນີ້ເພື່ອຖາມຮ້ານວ່າຈະມີອີກເມື່ອໃດ';
+      var b = $('#ask-go'); b.href = chatLink('ສະບາຍດີ ຢາກຖາມວ່າບັດ ' + c.name + ' ຈະມີອີກເມື່ອໃດ'); b.textContent = 'ສອບຖາມ ' + c.name + ' ທາງ WhatsApp';
+    }
     c.values.forEach(function (v, vi) {
-      var slot = el('div', { class: 'slot' }), li = el('li', { class: 'row' + (qty[key(ci, vi)] ? ' on' : '') },
+      var slot = el('div', { class: 'slot' }), li = el('li', { class: 'row' + (qty[key(ci, vi)] ? ' on' : '') + (isOut(ci, vi) ? ' off' : '') },
         el('div', { class: 'what' }, el('b', { text: v.value }), el('span', { class: 'price', text: money(v.price, c.cur) })), slot);
       slot.appendChild(control(ci, vi)); rows[key(ci, vi)] = { li: li, slot: slot }; ul.appendChild(li);
     });
@@ -317,9 +343,10 @@ button,a{font:inherit;color:inherit}
     D.cards.forEach(function (c, ci) {
       var n = cardCount(ci), wrap = el('span', { class: 'disc-wrap' }, disc(c));
       if (n) wrap.appendChild(el('span', { class: 'badge', text: String(n) }));
-      var tile = el('button', { type: 'button', class: 'tile', 'data-card': c.slug, 'aria-label': c.name + ' ' + (c.ask ? 'ສອບຖາມລາຄາ' : CUR_NAME[c.cur]) + (n ? ' ໃນຕະກ້າ ' + n + ' ໃບ' : ''), onclick: function () { openCard(ci); } },
+      var tile = el('button', { type: 'button', class: 'tile', 'data-card': c.slug, 'aria-label': c.name + ' ' + (c.ask ? 'ສອບຖາມລາຄາ' : CUR_NAME[c.cur]) + (allOut(ci) ? ' ໝົດຊົ່ວຄາວ' : '') + (n ? ' ໃນຕະກ້າ ' + n + ' ໃບ' : ''), onclick: function () { openCard(ci); } },
         wrap, el('span', { class: 'name', text: c.name }));
       if (c.ask) tile.appendChild(el('span', { class: 'cap', text: 'ສອບຖາມລາຄາ' }));
+      if (allOut(ci)) { tile.classList.add('out'); tile.appendChild(el('span', { class: 'cap', text: 'ໝົດຊົ່ວຄາວ' })); }
       g.appendChild(tile);
     });
   }
@@ -357,6 +384,31 @@ button,a{font:inherit;color:inherit}
   var PHONE_EMPTY = 'ກະລຸນາໃສ່ເບີໂທຂອງທ່ານ ເຊັ່ນ 020 5625 9666 ກ່ອນກົດສັ່ງຊື້';
   var PHONE_BAD = 'ເບີໂທບໍ່ຖືກ ຕ້ອງເປັນ 020 xxxx xxxx (ເລກ 10 ໂຕ)';
   function repaint() { if (st.view >= 0) paintDetail(st.view); else paintTiles(); paintBar(); }
+  // A new list: whatever the customer already put in the cart and is now sold out comes out of it, with a note.
+  function applyStatus() {
+    var gone = [];
+    Object.keys(qty).forEach(function (k) {
+      var p = k.split(':'), ci = Number(p[0]), vi = Number(p[1]), c = D.cards[ci];
+      if (c && c.values[vi] && isOut(ci, vi)) { gone.push(c.name + ' ' + c.values[vi].value); delete qty[k]; }
+    });
+    if (gone.length && st.sent) { st.orderNo = null; st.sent = false; }
+    repaint();
+    if (gone.length) notice(gone.join(', ') + ' ໝົດແລ້ວ ເອົາອອກຈາກຕະກ້າແລ້ວ');
+  }
+  function loadStatus() {
+    if (!STATUS_URL || !window.fetch) return;
+    statusAt = Date.now();
+    var ctl = window.AbortController ? new AbortController() : null, timer = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
+    fetch(STATUS_URL + '?t=' + Date.now(), { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        var m = readStatus(j);
+        if (m && JSON.stringify(Object.keys(m).sort()) !== JSON.stringify(Object.keys(OUT).sort())) { OUT = m; applyStatus(); }
+      })
+      .catch(function () {})
+      .then(function () { clearTimeout(timer); });
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - statusAt > 30000) loadStatus(); });
 
   // Two views: the round icons, and one card's price list. The address carries the card name (#steam), so a link can open a price list and the phone's back gesture returns to the icons.
   function slugIndex(s) { for (var i = 0; i < D.cards.length; i++) if (D.cards[i].slug === s) return i; return -1; }
@@ -409,6 +461,7 @@ button,a{font:inherit;color:inherit}
   foot.appendChild(el('span', {}, document.createTextNode('ສອບຖາມຮ້ານ WhatsApp ' + D.waShow + ' · '), el('a', { href: chatLink('ສະບາຍດີ'), target: '_blank', rel: 'noopener', text: 'ເປີດແຊັດ' })));
   paintTiles(); paintBar(); fitTag();
   var first = slugIndex(location.hash.slice(1)); if (first >= 0) show(first);
+  loadStatus();
 })();
 </script>
 </body>

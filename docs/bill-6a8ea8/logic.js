@@ -414,6 +414,85 @@
     return pick || list[0] || null;
   }
 
+  /* ---------- shop availability: what the storefront shows as ມີ / ໝົດ ---------- */
+  var AVAIL_MAX = 600, AVAIL_TEXT = 120;
+  function itemKey(card, value) { return card + '\u0000' + value; }
+
+  // The items the storefront sells: every card with a price in its price group, one per value (a value with no price is not shown there).
+  function storeItems(cfg) {
+    var out = [], seen = {};
+    ((cfg && cfg.cards) || []).forEach(function (c) {
+      var name = String((c && c.name) || '').trim();
+      var rows = name && cfg.groups && Array.isArray(cfg.groups[c.group]) ? cfg.groups[c.group] : [];
+      rows.forEach(function (r) {
+        var value = String(r && r.value != null ? r.value : '').trim(), p = r && r.price;
+        if (!value || p === '' || p == null || !isFinite(Number(p)) || Number(p) < 0) return;
+        var k = itemKey(name, value);
+        if (seen[k]) return;
+        seen[k] = true; out.push({ card: name, value: value });
+      });
+    });
+    return out;
+  }
+
+  // modes: [[card, value, 'closed' | 'open'], ...] is what the shop keeps by hand. 'closed' stops selling, 'open' keeps selling when the stock is empty.
+  function cleanModes(list) {
+    var out = [], seen = {};
+    (Array.isArray(list) ? list : []).forEach(function (m) {
+      if (!Array.isArray(m) || m.length !== 3) return;
+      var c = m[0], v = m[1], k = m[2];
+      if (typeof c !== 'string' || typeof v !== 'string' || !c || !v || c.length > AVAIL_TEXT || v.length > AVAIL_TEXT) return;
+      if (k !== 'closed' && k !== 'open') return;
+      var key = itemKey(c, v);
+      if (seen[key]) return;
+      seen[key] = true; out.push([c, v, k]);
+    });
+    return out.slice(0, AVAIL_MAX);
+  }
+  // mode '' puts the item back to automatic.
+  function setMode(modes, card, value, mode) {
+    var out = cleanModes(modes).filter(function (m) { return !(m[0] === card && m[1] === value); });
+    if (mode === 'closed' || mode === 'open') out.push([card, value, mode]);
+    return cleanModes(out);
+  }
+
+  // One row per storefront item. out: it shows as ໝົດ. why: '' (on), 'stock' (every code is used up), 'closed' (closed by hand), 'forced-open' (kept on by hand with no code left).
+  // An item that was never put into the stock is not tracked: it stays on unless it is closed by hand.
+  function availabilityRows(cfg, batches, modes) {
+    var have = {};
+    stockSummary(batches).forEach(function (r) { have[itemKey(r.card, r.value)] = r.available; });
+    var by = {};
+    cleanModes(modes).forEach(function (m) { by[itemKey(m[0], m[1])] = m[2]; });
+    return storeItems(cfg).map(function (it) {
+      var k = itemKey(it.card, it.value), tracked = Object.prototype.hasOwnProperty.call(have, k), av = tracked ? have[k] : null, mode = by[k] || '';
+      var empty = tracked && av === 0, out, why;
+      if (mode === 'closed') { out = true; why = 'closed'; }
+      else if (mode === 'open') { out = false; why = empty ? 'forced-open' : ''; }
+      else { out = empty; why = empty ? 'stock' : ''; }
+      return { card: it.card, value: it.value, tracked: tracked, available: av, mode: mode, out: out, why: why };
+    });
+  }
+
+  function pairsSig(pairs) {
+    return JSON.stringify(pairs.map(function (p) { return [p[0], p[1]]; }).sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0; }));
+  }
+  // The public file the storefront reads: only the names that are sold out. No counts and no codes.
+  function buildStatus(rows, now) {
+    return { v: 1, updated: Number(now) || 0, out: rows.filter(function (r) { return r.out; }).map(function (r) { return [r.card, r.value]; }) };
+  }
+  // A text that is the same for the same sold-out list, whatever its order. Takes rows or a status file; null for something that is neither.
+  function statusSig(x) {
+    var pairs;
+    if (Array.isArray(x)) pairs = x.filter(function (r) { return r && r.out; }).map(function (r) { return [r.card, r.value]; });
+    else if (x && typeof x === 'object' && x.v === 1 && Array.isArray(x.out) && x.out.length <= AVAIL_MAX) {
+      pairs = x.out;
+      for (var i = 0; i < pairs.length; i++) {
+        if (!Array.isArray(pairs[i]) || pairs[i].length !== 2 || typeof pairs[i][0] !== 'string' || typeof pairs[i][1] !== 'string') return null;
+      }
+    } else return null;
+    return pairsSig(pairs);
+  }
+
   /* ---------- backup file (bills, stock codes, settings, QR) ---------- */
   var BACKUP_VERSION = 1;
   var BACKUP_MAX_CHARS = 30 * 1024 * 1024;
@@ -437,7 +516,7 @@
   // parts: { settings, logo, bills: {id: doc}, stock: {id: doc}, qrs: {id: doc} }. Returns the object that is written to the backup file.
   function buildBackup(parts, now) {
     parts = parts || {};
-    var out = { app: 'gcbill', version: BACKUP_VERSION, exportedAt: Number(now) || 0, settings: parts.settings || null, logo: parts.logo || null, bills: {}, stock: {}, qrs: {} };
+    var out = { app: 'gcbill', version: BACKUP_VERSION, exportedAt: Number(now) || 0, settings: parts.settings || null, logo: parts.logo || null, avail: parts.avail || null, bills: {}, stock: {}, qrs: {} };
     ['bills', 'stock', 'qrs'].forEach(function (k) {
       Object.keys(parts[k] || {}).forEach(function (id) { out[k][id] = parts[k][id]; });
     });
@@ -454,7 +533,7 @@
     try { obj = JSON.parse(raw); } catch (e) { return fail('ອ່ານໄຟລ໌ບໍ່ອອກ ກວດວ່າວາງຂໍ້ຄວາມຄົບທັງໝົດ'); }
     if (!isObj(obj) || obj.app !== 'gcbill') return fail('ນີ້ບໍ່ແມ່ນໄຟລ໌ສຳຮອງຂອງລະບົບອອກບິນນີ້');
     if (obj.version !== BACKUP_VERSION) return fail('ໄຟລ໌ສຳຮອງຮຸ່ນນີ້ຍັງບໍ່ຮອງຮັບ');
-    var data = { settings: null, logo: null, bills: {}, stock: {}, qrs: {} }, counts = { bills: 0, stock: 0, codes: 0, qrs: 0, settings: false, logo: false };
+    var data = { settings: null, logo: null, avail: null, bills: {}, stock: {}, qrs: {} }, counts = { bills: 0, stock: 0, codes: 0, qrs: 0, settings: false, logo: false };
     if (obj.settings != null) {
       var s = obj.settings;
       if (!isObj(s) || (s.cards != null && !Array.isArray(s.cards)) || (s.groups != null && !isObj(s.groups))) return fail('ການຕັ້ງຄ່າຮ້ານໃນໄຟລ໌ເສຍຫາຍ');
@@ -463,6 +542,10 @@
     if (obj.logo != null) {
       if (!isObj(obj.logo) || !isImgData(obj.logo.img)) return fail('ໂລໂກ້ໃນໄຟລ໌ເສຍຫາຍ');
       data.logo = { img: obj.logo.img }; counts.logo = true;
+    }
+    if (obj.avail != null) {
+      if (!isObj(obj.avail) || !Array.isArray(obj.avail.modes)) return fail('ການຕັ້ງຄ່າ ມີ/ໝົດ ຂອງໜ້າຮ້ານໃນໄຟລ໌ເສຍຫາຍ');
+      data.avail = { modes: cleanModes(obj.avail.modes) };
     }
     var checks = { bills: okBill, stock: okBatch, qrs: okQr }, names = { bills: 'ບິນ', stock: 'ສະຕັອກ', qrs: 'QR' };
     var keys = Object.keys(checks);
@@ -488,6 +571,7 @@
 
   return {
     buildBackup: buildBackup, parseBackup: parseBackup,
+    storeItems: storeItems, cleanModes: cleanModes, setMode: setMode, availabilityRows: availabilityRows, buildStatus: buildStatus, statusSig: statusSig,
     STATUS_LABEL: STATUS_LABEL, CURRENCY_LABEL: CURRENCY_LABEL,
     formatMoney: formatMoney, formatKip: formatKip, curOf: curOf,
     normalizePhone: normalizePhone, displayPhone: displayPhone, waLink: waLink,

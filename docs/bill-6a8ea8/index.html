@@ -59,6 +59,14 @@ button,input,select,textarea{font:inherit;color:inherit}
 .card h2{margin:0;font-size:15px;font-weight:600;color:var(--muted)}
 .hint{margin:0;color:var(--muted);font-size:14px}
 .plain{margin:0}
+.av-list{border-top:1px solid var(--line)}
+.av-list summary{min-height:46px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+.av-group{margin:10px 0 2px;font-weight:700}
+.av-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.av-row .n{font-weight:700;margin-right:8px}
+.av-row .c{font-size:13px;color:var(--muted)}
+.av-row.out .c{color:var(--danger);font-weight:600}
+.av-row .btn{flex:none}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}
 label.f[hidden]{display:none}
 input[type=text],input[type=tel],input[type=search],select,textarea{width:100%;min-height:46px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
@@ -283,6 +291,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
     stockForm: { card: '', value: '', text: '' }, qrForm: { name: '', currency: 'LAK', text: '', useLogo: true, img: '', msg: '', logoMsg: '' }, qrDel: '',
     sumRange: 'today', q: '', shown: 60, draft: null, dirty: false, busy: false,
     bk: { text: '', parsed: null, msg: '', okMsg: '', confirm: false, busy: false, copy: '' },
+    av: { modes: [], got: false, busy: false, msg: '', okMsg: '', tokenDraft: '', tokenMsg: '', blocked: false, netFail: false, delAsk: false, open: false, timer: 0, retry: 0 },
     form: { phone: '', name: '', channel: 'whatsapp', card: null, lines: [], status: 'waiting', currency: 'LAK', orderNo: '' }
   };
 
@@ -326,13 +335,14 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
     else if (state.conn === 'slow') t = 'ເຊື່ອມຕໍ່ຊ້າ ຂໍ້ມູນອາດບໍ່ຄົບ ລໍຖ້າແດ່';
     else if (state.conn === 'none') t = 'ໜ້ານີ້ຍັງບັນທຶກບິນບໍ່ໄດ້ ກະລຸນາເປີດຜ່ານບັນຊີ Claude ຂອງເຈົ້າ';
     else if (state.conn === 'error') t = 'ການເຊື່ອມຕໍ່ຂາດ ກະລຸນາໂຫຼດໜ້ານີ້ໃໝ່';
+    else if (availFailed()) t = 'ໜ້າຮ້ານຍັງບໍ່ອັບເດດ ມີ/ໝົດ ໄປທີ່ ສະຕັອກ ເບິ່ງສາເຫດ';
     else if (backupDue()) t = 'ຄວນສຳຮອງຂໍ້ມູນ ໄປທີ່ ຕັ້ງຄ່າ ແລ້ວກົດ ບັນທຶກເປັນໄຟລ໌';
     b.textContent = t; b.hidden = !t;
   }
   function markGot(name, snap) {
     if (snap.metadata && snap.metadata.fromCache) return;
     state.got[name] = true;
-    if (state.got.settings && state.got.bills && state.got.stock && state.got.qrs && state.conn !== 'error') { state.conn = 'ok'; renderBanner(); }
+    if (state.got.settings && state.got.bills && state.got.stock && state.got.qrs && state.conn !== 'error') { state.conn = 'ok'; renderBanner(); availTouch(); }
   }
   function refreshAll() {
     $('#shopname').textContent = shop().name; renderBanner();
@@ -343,7 +353,10 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
     var db = state.db;
     var onErr = function () { state.conn = 'error'; renderBanner(); };
     db.doc('settings/shop').onSnapshot(function (snap) {
-      state.settings = snap.exists ? snap.data() : null; markGot('settings', snap); refreshAll();
+      state.settings = snap.exists ? snap.data() : null; markGot('settings', snap); refreshAll(); availTouch();
+    }, onErr);
+    if (window.GC_WEB) db.doc('settings/avail').onSnapshot(function (snap) {
+      state.av.modes = snap.exists ? L.cleanModes(snap.data().modes) : []; state.av.got = true; availTouch();
     }, onErr);
     db.collection('bills').onSnapshot(function (snap) {
       state.bills = snap.docs.map(function (d) { var x = Object.assign({}, d.data()); if (!x.no) x.no = d.id; return x; });
@@ -351,7 +364,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
     }, onErr);
     db.collection('stock').onSnapshot(function (snap) {
       state.stock = snap.docs.map(function (d) { return Object.assign({}, d.data(), { id: d.id }); });
-      markGot('stock', snap); renderBanner(); renderValues(); if (state.tab === 'stock') renderStock(); if (state.sheetKind === 'stock') renderSheet(); else if (state.sheetKind === 'bill' && !state.cancelOpen) renderSheet();
+      markGot('stock', snap); renderBanner(); renderValues(); availTouch(); if (state.tab === 'stock') renderStock(); if (state.sheetKind === 'stock') renderSheet(); else if (state.sheetKind === 'bill' && !state.cancelOpen) renderSheet();
     }, onErr);
     db.doc('settings/logo').onSnapshot(function (snap) {
       state.logo = snap.exists && snap.data().img ? snap.data().img : '';
@@ -1067,6 +1080,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
     root.appendChild(el('div', { class: 'card' },
       el('button', { type: 'button', class: 'btn primary block', text: '+ ເພີ່ມລະຫັດເຂົ້າສະຕັອກ', onclick: openStockAdd }),
       el('p', { class: 'hint', text: 'ລະຫັດເກັບໄວ້ໃນບັນຊີຂອງເຈົ້າ ບໍ່ປາກົດເທິງບິນ ແລະ ຮູບບິນ. ຖ້າແບ່ງປັນໜ້ານີ້ໃຫ້ຜູ້ແກ້ໄຂ ເຂົາຈະເຫັນລະຫັດໄດ້' })));
+    if (window.GC_WEB) root.appendChild(availCard());
     var sum = L.stockSummary(state.stock);
     if (!sum.length) { root.appendChild(el('p', { class: 'hint', text: 'ຍັງບໍ່ມີລະຫັດໃນສະຕັອກ ກົດ ເພີ່ມລະຫັດ ແລ້ວວາງລະຫັດໄດ້ເທື່ອລະຫຼາຍໆອັນ' })); return; }
     sum.forEach(function (r) {
@@ -1417,6 +1431,159 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
     window.scrollTo(0, y);
   }
 
+  /* ---------- shop availability: ມີ / ໝົດ on the storefront (home-screen app only) ---------- */
+  // The app writes one small public file, docs/giftcard/status.json, with only the names that are sold out (no counts, no codes).
+  // The GitHub token that allows it stays in this phone's own storage, never in the saved data and never in a backup file.
+  var GH_TOKEN_KEY = 'gcbill.ghToken', AV_SIG_KEY = 'gcbill.availSig', AV_AT_KEY = 'gcbill.availAt';
+  var GH_URL = 'https://api.github.com/repos/laostore/laostore.github.io/contents/docs/giftcard/status.json', GH_BRANCH = 'main';
+  var AV_DELAY = Number(window.GC_AV_DELAY) || 4000, AV_RETRY = Number(window.GC_AV_RETRY) || 60000;
+  function lsGet(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function lsSet(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+  function okToken(t) { return /^(github_pat_|ghp_)[A-Za-z0-9_]{20,250}$/.test(t); }
+  function maskToken(t) { return t.slice(0, 11) + '…' + t.slice(-4); }
+  function toB64(text) { return btoa(unescape(encodeURIComponent(text))); }
+  function fromB64(b64) { return decodeURIComponent(escape(atob(String(b64).replace(/\s/g, '')))); }
+  function itemLabel(r) { return (r.card + ' ' + r.value).trim(); }
+  function availRows() { return L.availabilityRows(shop(), state.stock, state.av.modes); }
+  // True when a sold-out change could not be sent and the shop page may be out of date.
+  function availFailed() { return !!(window.GC_WEB && state.conn === 'ok' && lsGet(GH_TOKEN_KEY) && (state.av.blocked || state.av.netFail)); }
+  function refreshAvailCard() { var c = $('#av-card'); if (c) { c.replaceChildren(); fillAvailCard(c); } }
+  function availCard() { var c = el('div', { class: 'card', id: 'av-card' }); fillAvailCard(c); return c; }
+
+  // Called whenever the stock, the price list or the hand-set list may have changed: sends the new list a few seconds later, once.
+  function availTouch() {
+    if (!window.GC_WEB) return;
+    var av = state.av;
+    refreshAvailCard();
+    if (state.conn !== 'ok' || !av.got || av.busy || av.blocked || !lsGet(GH_TOKEN_KEY)) return;
+    clearTimeout(av.timer);
+    if (L.statusSig(availRows()) === lsGet(AV_SIG_KEY)) return;
+    av.timer = setTimeout(function () { publishAvail(false); }, AV_DELAY);
+  }
+  function ghHeaders(json) {
+    var h = { Authorization: 'Bearer ' + lsGet(GH_TOKEN_KEY), Accept: 'application/vnd.github+json' };
+    if (json) h['Content-Type'] = 'application/json';
+    return h;
+  }
+  async function ghCall(method, body) {
+    var ctl = window.AbortController ? new AbortController() : null, t = setTimeout(function () { if (ctl) ctl.abort(); }, 20000);
+    try {
+      return await fetch(method === 'GET' ? GH_URL + '?ref=' + GH_BRANCH + '&t=' + Date.now() : GH_URL, {
+        method: method, headers: ghHeaders(!!body), body: body ? JSON.stringify(body) : undefined, signal: ctl ? ctl.signal : undefined });
+    } finally { clearTimeout(t); }
+  }
+  function ghFail(status) { var e = new Error('github ' + status); e.status = status; return e; }
+  function ghMessage(e) {
+    var st = e && e.status;
+    if (st === 401) return 'token ໃຊ້ບໍ່ໄດ້ ຫຼືໝົດອາຍຸແລ້ວ ກົດ ລຶບ token ແລ້ວວາງ token ໃໝ່';
+    if (st === 403) return 'token ບໍ່ມີສິດແກ້ໄຂ ຫຼື GitHub ຈຳກັດຊົ່ວຄາວ ກວດວ່າ token ໃຫ້ສິດ Contents: Read and write';
+    if (st === 404) return 'ຊອກ repo laostore.github.io ບໍ່ເຫັນ ກວດວ່າ token ເລືອກ repo ນີ້';
+    if (st) return 'GitHub ຕອບຜິດປົກກະຕິ (' + st + ') ຈະລອງໃໝ່';
+    return 'ສົ່ງບໍ່ໄດ້ ກວດວ່າມີເນັດ ຈະລອງໃໝ່ເອງ';
+  }
+  // Sends the sold-out list. It reads the file first and does nothing when GitHub already holds the same list, so no empty updates pile up.
+  async function publishAvail(manual) {
+    var av = state.av;
+    if (av.busy) return;
+    if (!lsGet(GH_TOKEN_KEY)) { av.msg = 'ຍັງບໍ່ໄດ້ໃສ່ token'; refreshAvailCard(); return; }
+    if (!window.fetch) { av.msg = 'ບຣາວເຊີນີ້ສົ່ງຂໍ້ມູນບໍ່ໄດ້'; refreshAvailCard(); return; }
+    // Never send a list made from data that has not loaded yet: it would show every card as available.
+    if (state.conn !== 'ok' || !av.got) { av.msg = 'ແອັບກຳລັງໂຫຼດຂໍ້ມູນ ລໍຖ້າແດ່ ແລ້ວລອງໃໝ່'; refreshAvailCard(); return; }
+    clearTimeout(av.timer); clearTimeout(av.retry);
+    av.busy = true; av.msg = ''; av.okMsg = ''; av.blocked = false; refreshAvailCard();
+    try {
+      for (var attempt = 0; attempt < 3; attempt++) {
+        var rows = availRows(), sig = L.statusSig(rows);
+        var g = await ghCall('GET'), sha = '', same = false;
+        if (g.status === 200) {
+          var j = await g.json(); sha = j.sha || '';
+          try { same = L.statusSig(JSON.parse(fromB64(j.content))) === sig; } catch (e) { same = false; }
+        } else if (g.status !== 404) throw ghFail(g.status);
+        if (!same) {
+          var n = rows.filter(function (r) { return r.out; }).length;
+          var put = await ghCall('PUT', { message: 'Shop status: ' + n + ' sold out', content: toB64(JSON.stringify(L.buildStatus(rows, Date.now())) + '\n'), branch: GH_BRANCH, sha: sha || undefined });
+          if (put.status === 409 || put.status === 422) { if (attempt < 2) continue; throw ghFail(put.status); }
+          if (put.status !== 200 && put.status !== 201) throw ghFail(put.status);
+        }
+        lsSet(AV_SIG_KEY, sig); lsSet(AV_AT_KEY, String(Date.now()));
+        av.netFail = false; av.okMsg = same ? 'ໜ້າຮ້ານເປັນແບບນີ້ຢູ່ແລ້ວ' : 'ສົ່ງແລ້ວ ໜ້າຮ້ານຈະປ່ຽນພາຍໃນ 1–2 ນາທີ';
+        break;
+      }
+    } catch (e) {
+      var st = e && e.status;
+      av.msg = ghMessage(e);
+      if (st === 401 || st === 403 || st === 404) av.blocked = true;
+      else { av.netFail = true; av.retry = setTimeout(function () { publishAvail(false); }, AV_RETRY); }
+    } finally {
+      av.busy = false; renderBanner(); refreshAvailCard();
+      if (!av.blocked && !av.netFail) availTouch();
+    }
+  }
+  async function setAvailMode(r, mode) {
+    var av = state.av, before = av.modes, next = L.setMode(before, r.card, r.value, mode);
+    if (!state.db) { toast('ບັນທຶກບໍ່ໄດ້ ເພາະຍັງເຊື່ອມຕໍ່ບ່ອນເກັບຂໍ້ມູນບໍ່ໄດ້'); return; }
+    av.modes = next; availTouch();
+    try { await state.db.doc('settings/avail').set({ modes: next }); }
+    catch (e) { av.modes = before; availTouch(); toast('ບັນທຶກບໍ່ສຳເລັດ ລອງໃໝ່'); }
+  }
+  function saveToken() {
+    var av = state.av, t = av.tokenDraft.trim();
+    if (!okToken(t)) { av.tokenMsg = 'token ບໍ່ຖືກຮູບແບບ ຕ້ອງຂຶ້ນຕົ້ນດ້ວຍ github_pat_ ແລະ ວາງໃຫ້ຄົບ'; refreshAvailCard(); return; }
+    if (!lsSet(GH_TOKEN_KEY, t)) { av.tokenMsg = 'ເກັບ token ໃນເຄື່ອງນີ້ບໍ່ໄດ້'; refreshAvailCard(); return; }
+    lsSet(AV_SIG_KEY, null);
+    av.tokenDraft = ''; av.tokenMsg = ''; av.blocked = false; av.netFail = false; av.delAsk = false;
+    publishAvail(true);
+  }
+  function deleteToken() {
+    var av = state.av;
+    if (!av.delAsk) { av.delAsk = true; refreshAvailCard(); return; }
+    clearTimeout(av.timer); clearTimeout(av.retry);
+    lsSet(GH_TOKEN_KEY, null); lsSet(AV_SIG_KEY, null); lsSet(AV_AT_KEY, null);
+    av.delAsk = false; av.blocked = false; av.netFail = false; av.msg = ''; av.okMsg = 'ລຶບ token ອອກຈາກເຄື່ອງນີ້ແລ້ວ ໜ້າຮ້ານຈະບໍ່ອັບເດດຈົນກວ່າຈະໃສ່ໃໝ່';
+    renderBanner(); refreshAvailCard();
+  }
+  function availRowView(r) {
+    var state_ = r.why === 'stock' ? 'ໝົດ · ລະຫັດໝົດ' : r.why === 'closed' ? 'ໝົດ · ປິດຂາຍເອງ' : r.why === 'forced-open' ? 'ມີ · ເປີດເອງ (ລະຫັດໝົດ)' : (r.tracked ? 'ມີ · ເຫຼືອ ' + r.available + ' ໃບ' : 'ມີ');
+    var label, mode;
+    if (r.out) { label = 'ເປີດຂາຍ'; mode = r.why === 'closed' && !(r.tracked && r.available === 0) ? '' : 'open'; }
+    else if (r.why === 'forced-open') { label = 'ກັບຄືນອັດຕະໂນມັດ'; mode = ''; }
+    else { label = 'ປິດຂາຍ'; mode = 'closed'; }
+    return el('div', { class: 'av-row' + (r.out ? ' out' : ''), 'data-item': itemLabel(r) },
+      el('span', { class: 'grow' }, el('span', { class: 'n', text: r.value }), el('span', { class: 'c', text: state_ })),
+      el('button', { type: 'button', class: 'btn small' + (r.out ? '' : ' danger'), text: label, 'aria-label': label + ' ' + itemLabel(r), onclick: function () { setAvailMode(r, mode); } }));
+  }
+  function fillAvailCard(c) {
+    var av = state.av, rows = availRows(), outs = rows.filter(function (r) { return r.out; }), token = lsGet(GH_TOKEN_KEY), at = Number(lsGet(AV_AT_KEY)) || 0;
+    c.appendChild(el('h2', { text: 'ໜ້າຮ້ານ: ມີ / ໝົດ' }));
+    c.appendChild(el('p', { class: 'plain', id: 'av-sum', text: !rows.length ? 'ຍັງບໍ່ມີບັດທີ່ໃສ່ລາຄາໃນ ຕັ້ງຄ່າ' : outs.length ? 'ໝົດ ' + outs.length + ' ລາຍການ: ' + outs.map(itemLabel).join(', ') : 'ທຸກລາຍການມີຂາຍ' }));
+    c.appendChild(el('p', { class: 'hint', text: 'ລາຍການທີ່ຢູ່ໃນສະຕັອກ ຈະເປັນ ໝົດ ເອງເມື່ອລະຫັດໝົດ ລາຍການທີ່ບໍ່ເຄີຍໃສ່ສະຕັອກຈະເປັນ ມີ ສະເໝີ ແຕ່ກົດ ປິດຂາຍ ເອງໄດ້' }));
+    if (!token) {
+      c.appendChild(el('p', { class: 'banner', id: 'av-off', text: 'ໜ້າຮ້ານຍັງບໍ່ອັບເດດ ຕ້ອງໃສ່ token ຂອງ GitHub ກ່ອນ (ສ້າງໃນ GitHub ເລືອກ repo laostore.github.io ໃຫ້ສິດ Contents: Read and write)' }));
+      c.appendChild(el('input', { type: 'text', id: 'av-token', placeholder: 'ວາງ token ທີ່ຂຶ້ນຕົ້ນດ້ວຍ github_pat_', 'aria-label': 'token ຂອງ GitHub', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', value: av.tokenDraft,
+        oninput: function (e) { av.tokenDraft = e.target.value; } }));
+      c.appendChild(el('button', { type: 'button', class: 'btn primary block', id: 'av-token-save', text: 'ເກັບ token ແລະ ສົ່ງໃຫ້ໜ້າຮ້ານ', disabled: av.busy, onclick: saveToken }));
+      if (av.tokenMsg) c.appendChild(el('p', { class: 'msg', id: 'av-token-msg', role: 'alert', text: av.tokenMsg }));
+    } else {
+      c.appendChild(el('p', { class: 'hint', id: 'av-at', text: 'token ' + maskToken(token) + ' ເກັບໃນເຄື່ອງນີ້ເທົ່ານັ້ນ · ສົ່ງໃຫ້ໜ້າຮ້ານຄັ້ງລ່າສຸດ: ' + (at ? L.formatDateTime(at) : 'ຍັງບໍ່ເຄີຍ') }));
+      c.appendChild(el('div', { class: 'row wrap' },
+        el('button', { type: 'button', class: 'btn primary grow', id: 'av-now', text: av.busy ? 'ກຳລັງສົ່ງ…' : 'ອັບເດດໜ້າຮ້ານດຽວນີ້', disabled: av.busy, onclick: function () { publishAvail(true); } }),
+        el('button', { type: 'button', class: 'btn small' + (av.delAsk ? ' danger' : ''), id: 'av-del', text: av.delAsk ? 'ຢືນຢັນລຶບ token' : 'ລຶບ token', disabled: av.busy, onclick: deleteToken })));
+      if (av.okMsg) c.appendChild(el('p', { class: 'hint', id: 'av-ok', role: 'status', text: av.okMsg }));
+      if (av.msg) c.appendChild(el('p', { class: 'msg', id: 'av-msg', role: 'alert', text: av.msg }));
+    }
+    if (!token && av.okMsg) c.appendChild(el('p', { class: 'hint', id: 'av-ok', role: 'status', text: av.okMsg }));
+    if (rows.length) {
+      var d = el('details', { class: 'av-list', id: 'av-list', ontoggle: function (e) { av.open = e.target.open; } }, el('summary', { text: 'ທຸກລາຍການ (' + rows.length + ')' }));
+      if (av.open) d.setAttribute('open', '');
+      var last = null;
+      rows.forEach(function (r) {
+        if (r.card !== last) { d.appendChild(el('div', { class: 'av-group', text: r.card })); last = r.card; }
+        d.appendChild(availRowView(r));
+      });
+      c.appendChild(d);
+    }
+  }
+
   /* ---------- backup and restore ---------- */
   var BK_KEY = 'gcbill.lastBackup';
   function lastBackup() { try { return Number(localStorage.getItem(BK_KEY)) || 0; } catch (e) { return 0; } }
@@ -1431,10 +1598,10 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
     var db = state.db;
     var get = async function (read) { var sn = await read(); if (sn.metadata && sn.metadata.fromCache) { await sleep(900); sn = await read(); } return sn; };
     var r = await Promise.all([
-      get(function () { return db.doc('settings/shop').get(); }), get(function () { return db.doc('settings/logo').get(); }),
+      get(function () { return db.doc('settings/shop').get(); }), get(function () { return db.doc('settings/logo').get(); }), get(function () { return db.doc('settings/avail').get(); }),
       get(function () { return db.collection('bills').get(); }), get(function () { return db.collection('stock').get(); }), get(function () { return db.collection('qrs').get(); })]);
     var group = function (sn) { var o = {}; sn.docs.forEach(function (d) { o[d.id] = d.data(); }); return o; };
-    return L.buildBackup({ settings: r[0].exists ? r[0].data() : null, logo: r[1].exists ? r[1].data() : null, bills: group(r[2]), stock: group(r[3]), qrs: group(r[4]) }, Date.now());
+    return L.buildBackup({ settings: r[0].exists ? r[0].data() : null, logo: r[1].exists ? r[1].data() : null, avail: r[2].exists ? r[2].data() : null, bills: group(r[3]), stock: group(r[4]), qrs: group(r[5]) }, Date.now());
   }
   function refreshBackupCard() { var c = $('#bk-card'); if (c) { c.replaceChildren(); fillBackupCard(c); } }
   function backupCard() { var c = el('div', { class: 'card', id: 'bk-card' }); fillBackupCard(c); return c; }
@@ -1483,6 +1650,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
       var jobs = [];
       if (p.data.settings) jobs.push(['settings/shop', p.data.settings]);
       if (p.data.logo) jobs.push(['settings/logo', p.data.logo]);
+      if (p.data.avail) jobs.push(['settings/avail', p.data.avail]);
       ['bills', 'stock', 'qrs'].forEach(function (k) { Object.keys(p.data[k]).forEach(function (id) { jobs.push([k + '/' + id, p.data[k][id]]); }); });
       for (var i = 0; i < jobs.length; i += 20) {
         await Promise.all(jobs.slice(i, i + 20).map(function (j) { return state.db.doc(j[0]).set(j[1]); }));
@@ -1572,6 +1740,7 @@ input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-vis
     $('#h-q').addEventListener('input', function (e) { state.q = e.target.value; state.shown = 60; renderHistory(); });
     $('#overlay').addEventListener('click', function (e) { if (e.target === e.currentTarget) closeSheet(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && state.sheetKind) closeSheet(); });
+    if (window.GC_WEB) window.addEventListener('online', function () { if (state.av.netFail) publishAvail(false); });
     $('#shopname').textContent = shop().name;
     renderNewDynamic(); renderLines(); renderHistory(); renderBanner();
     switchTab('new');
